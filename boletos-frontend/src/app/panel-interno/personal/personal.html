@@ -1,0 +1,152 @@
+<div class="container py-4">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark rounded shadow-sm mb-4 px-3">
+    <a class="navbar-brand fw-bold" routerLink="/eventos">Sistema de Boletos</a>
+    <div class="navbar-nav ms-auto align-items-center">
+      <span class="nav-link text-warning me-2">{{ authService.getUsername() }} (ADMIN)</span>
+      <a class="nav-link" routerLink="/admin">Operación</a>
+      <a class="nav-link active" routerLink="/admin/personal">Personal y asignaciones</a>
+    </div>
+  </nav>
+
+  <h1 class="h3 mb-2">Personal y asignaciones</h1>
+  <p class="text-muted">Aprueba organizaciones y asigna sus estadios. Los gestores y el personal de acceso mantienen su alcance asignado.</p>
+
+  <div *ngIf="mensaje" class="alert alert-success" role="status">{{ mensaje }}</div>
+  <div *ngIf="error" class="alert alert-danger" role="alert">{{ error }}</div>
+
+  <section class="card shadow-sm mb-4">
+    <div class="card-body">
+      <h2 class="h5">Solicitudes de organizadores</h2>
+      <p *ngIf="organizadoresPendientes.length === 0" class="text-muted mb-0">
+        No hay solicitudes pendientes.
+      </p>
+      <div *ngFor="let organizador of organizadoresPendientes"
+           class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-2">
+        <div>
+          <strong>{{ organizador.nombreOrganizacion }}</strong>
+          <span class="text-muted"> — cuenta: {{ organizador.username }}</span>
+        </div>
+        <button class="btn btn-sm btn-success" (click)="aprobarOrganizador(organizador)">
+          Aprobar organización
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="row g-4">
+    <section class="col-lg-5">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h2 class="h5">Crear cuenta de personal</h2>
+          <p class="small text-muted">Usa una contraseña inicial única y compártela por un canal seguro.</p>
+          <form (ngSubmit)="crearUsuario()" #form="ngForm">
+            <label for="username" class="form-label">Usuario</label>
+            <input id="username" class="form-control mb-3" name="username"
+                   [(ngModel)]="nuevoUsuario.username" required maxlength="80">
+
+            <label for="password" class="form-label">Contraseña inicial</label>
+            <input id="password" type="password" class="form-control mb-3" name="password"
+                   [(ngModel)]="nuevoUsuario.password" required minlength="12" maxlength="72">
+
+            <label for="role" class="form-label">Rol</label>
+            <select id="role" class="form-select mb-3" name="role" [(ngModel)]="nuevoUsuario.rol">
+              <option value="GESTOR_ESTADIO">Gestor de estadio (operadora)</option>
+              <option value="CONTROL_ACCESO">Control de acceso</option>
+              <option value="USER">Comprador / usuario</option>
+            </select>
+
+            <button type="submit" class="btn btn-primary" [disabled]="form.invalid">
+              Crear cuenta
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="col-lg-7">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h2 class="h5">Cuentas registradas</h2>
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead>
+                <tr><th>Usuario</th><th>Rol</th><th>Guardar</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let usuario of usuarios">
+                  <td>{{ usuario.nombreOrganizacion || usuario.username }}</td>
+                  <td>
+                    <select class="form-select" #roleSelect [value]="usuario.rol">
+                      <option value="USER">Comprador / usuario</option>
+                      <option value="ORGANIZADOR" disabled>Organizador (solicitud pública)</option>
+                      <option value="GESTOR_ESTADIO">Gestor de estadio (operadora)</option>
+                      <option value="CONTROL_ACCESO">Control de acceso</option>
+                    </select>
+                  </td>
+                  <td>
+                    <button class="btn btn-sm btn-outline-primary"
+                            (click)="cambiarRol(usuario, roleSelect.value)"
+                            [disabled]="usuario.rol === 'ADMIN'">
+                      Actualizar
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <hr>
+          <h2 class="h5">Asignar alcance</h2>
+          <label for="selectedUser" class="form-label">Cuenta</label>
+          <select id="selectedUser" class="form-select mb-3" [(ngModel)]="usuarioSeleccionadoId"
+                  (ngModelChange)="cargarAsignaciones()">
+            <option [ngValue]="null">Selecciona una cuenta</option>
+            <option *ngFor="let usuario of usuarios" [ngValue]="usuario.id">
+              {{ usuario.username }} — {{ usuario.rol }}
+            </option>
+          </select>
+
+          <ng-container *ngIf="usuarioSeleccionadoId !== null">
+            <div *ngIf="usuarioEsGestor">
+              <label for="stadium" class="form-label">Estadio para {{ nombreUsuarioSeleccionado }}</label>
+              <div class="input-group mb-2">
+                <select id="stadium" class="form-select" [(ngModel)]="estadioSeleccionadoId">
+                  <option [ngValue]="null">Selecciona un estadio</option>
+                  <option *ngFor="let estadio of estadios" [ngValue]="estadio.id">
+                    {{ estadio.nombre }}
+                  </option>
+                </select>
+                <button class="btn btn-outline-primary" (click)="asignarEstadio()">Asignar</button>
+              </div>
+              <div *ngFor="let id of asignaciones.estadioIds" class="d-flex justify-content-between border-bottom py-2">
+                <span>{{ estadioNombre(id) }}</span>
+                <button class="btn btn-sm btn-outline-danger" (click)="quitarEstadio(id)">Retirar</button>
+              </div>
+            </div>
+
+            <div *ngIf="usuarioEsControlAcceso">
+              <label for="event" class="form-label">Evento para {{ nombreUsuarioSeleccionado }}</label>
+              <div class="input-group mb-2">
+                <select id="event" class="form-select" [(ngModel)]="eventoSeleccionadoId">
+                  <option [ngValue]="null">Selecciona un evento</option>
+                  <option *ngFor="let evento of eventos" [ngValue]="evento.id">
+                    {{ evento.nombreEvento }}
+                  </option>
+                </select>
+                <button class="btn btn-outline-primary" (click)="asignarEvento()">Asignar</button>
+              </div>
+              <div *ngFor="let id of asignaciones.eventoIds" class="d-flex justify-content-between border-bottom py-2">
+                <span>{{ eventoNombre(id) }}</span>
+                <button class="btn btn-sm btn-outline-danger" (click)="quitarEvento(id)">Retirar</button>
+              </div>
+            </div>
+
+            <p *ngIf="!usuarioEsGestor && !usuarioEsControlAcceso" class="small text-muted mb-0">
+              Este tipo de cuenta no requiere asignación operativa.
+            </p>
+          </ng-container>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,104 @@
+.nav-tabs .nav-link {
+  cursor: pointer;
+}
+
+.nav-tabs .nav-link.active {
+  font-weight: bold;
+  border-top: 3px solid var(--color-primary);
+}
+
+.nav-tabs .nav-link:hover:not(.active) {
+  background-color: #f0f0f0;
+}
+
+table th {
+  white-space: nowrap;
+}
+
+.card-header {
+  font-size: 1.1rem;
+}
+
+.btn-sm {
+  font-size: 0.85rem;
+}
+
+/* ===== ESTILOS TICKETBECAUSE PARA ADMIN ===== */
+.upload-poster-card {
+  border: 2px dashed #024DDF;
+  background-color: #EFF6FF;
+  border-radius: 10px;
+  padding: 24px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.upload-poster-card:hover {
+  background-color: #DBEAFE;
+  border-color: #003CB8;
+}
+
+.upload-poster-icon {
+  margin-bottom: 8px;
+}
+
+.upload-poster-text {
+  font-size: 14px;
+  color: #1E293B;
+}
+
+.img-poster-preview {
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  border: 2px solid #FFFFFF;
+}
+
+#seatsio-container {
+  width: 100% !important;
+  height: 280px !important;
+  min-height: 280px !important;
+  display: block !important;
+  position: relative !important;
+}
+
+#seatsio-container iframe {
+  width: 100% !important;
+  height: 100% !important;
+  border: none !important;
+  display: block !important;
+}
+
+/* ===== BADGES DEL HISTORIAL ===== */
+.bg-success-subtle {
+  background-color: #DCFCE7 !important;
+  color: #15803D !important;
+}
+.bg-secondary-subtle {
+  background-color: #F1F5F9 !important;
+  color: #475569 !important;
+}
+.border-success-subtle {
+  border-color: #BBF7D0 !important;
+}
+.border-secondary-subtle {
+  border-color: #CBD5E1 !important;
+}
+
+/* ===== STATUS DOTS VECTORIALES (SIN STICKERS) ===== */
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.status-dot--active {
+  background-color: #16A34A;
+}
+.status-dot--finished {
+  background-color: #64748B;
+}

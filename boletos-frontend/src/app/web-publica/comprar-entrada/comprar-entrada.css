@@ -1,0 +1,83 @@
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1050;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 500px;
+  border-radius: 12px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.pasos-compra {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.pasos-compra li {
+  flex: 1;
+  padding: 0.65rem 0.4rem;
+  border-bottom: 3px solid #dee2e6;
+  color: #64748b;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.pasos-compra .paso-activo {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.pasos-compra .paso-completo {
+  border-color: #198754;
+  color: #198754;
+}
+
+.resumen-compra {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.7fr) 1.3fr;
+  gap: 0.5rem 1rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border-radius: 0.5rem;
+}
+
+.resumen-compra dt {
+  color: #64748b;
+}
+
+.resumen-compra dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 576px) {
+  .modal-overlay {
+    align-items: flex-start;
+    padding: 0.5rem;
+    overflow-y: auto;
+  }
+
+  .modal-card {
+    max-height: none;
+    margin: auto 0;
+  }
+
+  .pasos-compra li {
+    font-size: 0.8rem;
+  }
+}

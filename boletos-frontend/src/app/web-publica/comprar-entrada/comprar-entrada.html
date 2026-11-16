@@ -1,0 +1,183 @@
+<div class="modal-overlay" *ngIf="evento">
+  <div class="modal-card card shadow" style="max-width: 900px;" role="dialog" aria-modal="true" aria-labelledby="titulo-compra">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+      <h2 id="titulo-compra" class="h5 mb-0">{{ compraExitosa ? 'Compra confirmada' : 'Tu entrada, paso a paso' }}</h2>
+      <button type="button" class="btn-close btn-close-white" aria-label="Cerrar" (click)="cerrar()"></button>
+    </div>
+
+    <div class="card-body" *ngIf="compraExitosa">
+      <div class="alert alert-success mb-3" role="status">
+        <h3 class="h5">¡Listo, {{ nombreUsuario }}!</h3>
+        <p class="mb-1">
+          Tu entrada para <strong>{{ evento.nombreEvento }}</strong>
+          <span *ngIf="asientoSeleccionado">con asiento <strong>{{ asientoSeleccionado.fila }}{{ asientoSeleccionado.columna }}</strong></span>
+          <span *ngIf="!asientoSeleccionado">en la zona <strong>{{ zonaSeleccionada?.nombre }}</strong></span>
+          quedó registrada como compra de prueba.
+        </p>
+        <p class="small mb-1">Pago simulado: no se realizó ningún cobro.</p>
+        <p class="mb-0">Puedes revisar el detalle en la sección “Mis Entradas”.</p>
+      </div>
+      <button type="button" class="btn btn-success w-100" (click)="cerrar()">Ir a mis entradas</button>
+    </div>
+
+    <div class="card-body" *ngIf="!compraExitosa">
+      <!-- Info del evento -->
+      <div class="alert alert-info mb-3">
+        <strong>{{ evento.nombreEvento }}</strong><br>
+        Fecha: {{ evento.fecha }} | Hora: {{ evento.hora }}
+      </div>
+
+      <ol class="pasos-compra mb-4" aria-label="Pasos para comprar">
+        <li [class.paso-activo]="paso === 1" [class.paso-completo]="paso > 1">1. Zona</li>
+        <li [class.paso-activo]="paso === 2" [class.paso-completo]="paso > 2">2. Tus datos</li>
+        <li [class.paso-activo]="paso === 3">3. Confirmar</li>
+      </ol>
+
+      <!-- Mensajes -->
+      <div *ngIf="mensaje" [class]="'alert alert-' + tipoMensaje" role="alert">
+        {{ mensaje }}
+      </div>
+
+      <form (ngSubmit)="paso === 3 ? comprar() : continuar()">
+        <section *ngIf="paso === 1" aria-labelledby="paso-asiento">
+          <h3 id="paso-asiento" class="h5">Elige tu zona</h3>
+          <p class="text-muted">Algunas zonas tienen asientos numerados; otras permiten elegir solo la zona.</p>
+
+          <div *ngIf="cargandoZonas" class="text-center py-4" role="status">
+            <span class="spinner-border spinner-border-sm text-primary me-2"></span>
+            Cargando zonas del evento...
+          </div>
+
+          <div *ngIf="!cargandoZonas && errorZonas" class="alert alert-warning" role="alert">
+            {{ errorZonas }}
+            <button type="button" class="btn btn-link p-0 ms-2" (click)="cargarZonas()">Intentar de nuevo</button>
+          </div>
+
+          <!-- Mapa interactivo del estadio -->
+          <app-stadium-map
+            *ngIf="!cargandoZonas && zonasDisponibles.length > 0 && esEventoDeportivo()"
+            [zonas]="zonasDisponibles"
+            [zonaSeleccionadaId]="zonaId || null"
+            [soloVista]="false"
+            (zonaSeleccionada)="onZonaSeleccionadaDesdeMap($event)"
+            class="mb-3 d-block">
+          </app-stadium-map>
+
+          <div class="mb-3" *ngIf="!cargandoZonas && zonasDisponibles.length > 0">
+            <label for="zona" class="form-label fw-bold">Zona</label>
+            <select id="zona" class="form-select" [(ngModel)]="zonaId" name="zonaId" (change)="onZonaChange()">
+              <option *ngFor="let zona of zonasDisponibles" [ngValue]="zona.id">
+                {{ zona.nombre }} · S/{{ zona.precio }} · {{ zona.requiereAsiento ? 'Asiento numerado' : 'Venta general' }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Tarjeta informativa de la zona seleccionada -->
+          <div *ngIf="zonaSeleccionada" class="card shadow-sm mb-3 border-0 bg-light">
+            <div class="card-body py-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>
+                  <h6 class="mb-1">{{ zonaSeleccionada.nombre }}</h6>
+                  <p class="mb-1 small text-muted">
+                    <span *ngIf="zonaSeleccionada.requiereAsiento" class="badge bg-info">🪑 Asiento numerado</span>
+                    <span *ngIf="!zonaSeleccionada.requiereAsiento" class="badge bg-secondary">🎟️ Venta general</span>
+                  </p>
+                </div>
+                <div class="text-end">
+                  <p class="h4 mb-0">S/{{ zonaSeleccionada.precio | number:'1.2-2' }}</p>
+                </div>
+              </div>
+              <div class="small text-muted mt-1">
+                <span *ngIf="zonaSeleccionada.requiereAsiento">
+                  Elige tu asiento en el mapa de abajo. Cada asiento tiene un lugar fijo.
+                </span>
+                <span *ngIf="!zonaSeleccionada.requiereAsiento">
+                  Entrada sin asiento fijo. Podrás ingresar a cualquier lugar dentro de esta zona.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <app-mapa-asientos
+            *ngIf="!cargandoZonas && zonaSeleccionada?.requiereAsiento"
+            [eventoId]="evento.id"
+            [zonaId]="zonaId"
+            (asientoSeleccionado)="onAsientoSeleccionado($event)"
+          ></app-mapa-asientos>
+
+          <div *ngIf="asientoSeleccionado" class="alert alert-success mt-3 mb-0" role="status">
+            Elegiste el asiento <strong>{{ asientoSeleccionado.fila }}{{ asientoSeleccionado.columna }}</strong>
+            por <strong>S/{{ asientoSeleccionado.precio }}</strong>.
+          </div>
+        </section>
+
+        <section *ngIf="paso === 2" aria-labelledby="paso-datos">
+          <h3 id="paso-datos" class="h5">¿A nombre de quién será la entrada?</h3>
+          <p class="text-muted">Usaremos estos datos para identificar tu entrada.</p>
+          <div class="mb-3">
+            <label for="nombreUsuario" class="form-label fw-bold">Nombre completo</label>
+            <input id="nombreUsuario" type="text" class="form-control" placeholder="Ej.: Ana Pérez"
+              [(ngModel)]="nombreUsuario" name="nombreUsuario" autocomplete="name" required>
+          </div>
+          <div class="mb-3">
+            <label for="documentoUsuario" class="form-label fw-bold">Documento de identidad</label>
+            <input id="documentoUsuario" type="text" class="form-control" placeholder="Escribe tu número de documento"
+              [(ngModel)]="documentoUsuario" name="documentoUsuario" autocomplete="off" required>
+          </div>
+          <div class="mb-3">
+            <label for="correoElectronico" class="form-label fw-bold">Correo electrónico</label>
+            <input id="correoElectronico" type="email" class="form-control" placeholder="Ej.: tu@correo.com"
+              [(ngModel)]="correoElectronico" name="correoElectronico" autocomplete="email" required>
+            <div class="form-text">Usaremos este correo para confirmar tu compra de prueba.</div>
+          </div>
+          <div class="mb-3">
+            <label for="celular" class="form-label fw-bold">Celular</label>
+            <input id="celular" type="tel" class="form-control" placeholder="Ej.: 987654321"
+              [(ngModel)]="celular" name="celular" autocomplete="tel" required maxlength="9">
+            <div class="form-text">Celular peruano de 9 dígitos (ej.: 987654321).</div>
+          </div>
+          <div class="mb-3">
+            <label for="tipoEntrega" class="form-label fw-bold">¿Cómo quieres recibirla?</label>
+            <select id="tipoEntrega" class="form-select" [(ngModel)]="tipoEntrega" name="tipoEntrega">
+              <option value="E-TICKET">Digital (E-Ticket)</option>
+              <option value="FISICA">Retiro en taquilla</option>
+            </select>
+          </div>
+        </section>
+
+        <section *ngIf="paso === 3" aria-labelledby="paso-confirmar">
+          <h3 id="paso-confirmar" class="h5">Revisa antes de confirmar</h3>
+          <dl class="resumen-compra">
+            <dt>Evento</dt><dd>{{ evento.nombreEvento }}</dd>
+            <dt>Fecha y hora</dt><dd>{{ evento.fecha }} · {{ evento.hora }}</dd>
+            <dt>Zona</dt><dd>{{ zonaSeleccionada?.nombre }}</dd>
+            <dt>Asiento</dt><dd>{{ asientoSeleccionado ? asientoSeleccionado.fila + asientoSeleccionado.columna : 'Sin asiento numerado' }}</dd>
+            <dt>Entrada para</dt><dd>{{ nombreUsuario }} · Documento {{ documentoUsuario }}</dd>
+            <dt>Correo</dt><dd>{{ correoElectronico }}</dd>
+            <dt>Celular</dt><dd>{{ celular }}</dd>
+            <dt>Entrega</dt><dd>{{ tipoEntrega === 'E-TICKET' ? 'Digital (E-Ticket)' : 'Retiro en taquilla' }}</dd>
+            <dt>Total</dt><dd><strong>S/{{ precioSeleccionado | number:'1.2-2' }}</strong></dd>
+          </dl>
+          <div class="alert alert-warning small">
+            Esta es una simulación de desarrollo: no ingreses datos de tarjeta y no se realizará ningún cobro.
+            La entrada quedará marcada como pago simulado.
+          </div>
+        </section>
+
+        <div class="d-flex flex-wrap justify-content-between gap-2 mt-4">
+          <button type="button" class="btn btn-outline-secondary" (click)="paso === 1 ? cerrar() : volver()">
+            {{ paso === 1 ? 'Salir' : 'Atrás' }}
+          </button>
+          <button *ngIf="paso < 3" type="submit" class="btn btn-primary"
+            [disabled]="cargandoZonas || !!errorZonas || (paso === 1 && (!zonaSeleccionada || (zonaSeleccionada.requiereAsiento && !asientoSeleccionado)))">
+            Continuar
+          </button>
+          <button *ngIf="paso === 3" type="submit" class="btn btn-success fw-bold" [disabled]="cargando">
+            <span *ngIf="cargando" class="spinner-border spinner-border-sm me-2"></span>
+            {{ cargando ? 'Registrando compra de prueba...' : 'Simular compra (sin cobro)' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

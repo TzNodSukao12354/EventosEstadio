@@ -1,0 +1,338 @@
+/* ===== TicketBeCause · Login Panel Interno (Administrador) ===== */
+
+:host, .admin-auth {
+  --primary-blue: #024DDF;
+  --accent-orange: #FF6B35;
+  --accent-orange-hover: #E85520;
+  --bg-dark: #07112B;
+  --text-dark: #121212;
+  --text-muted: #64748B;
+  --card-bg: #FFFFFF;
+  --input-border: #E2E8F0;
+  --input-focus: #024DDF;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.admin-auth {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-dark);
+  font-family: var(--font-body);
+  overflow: hidden;
+  padding: 2.5rem 1.25rem;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+/* ─── FONDO CINEMATOGRÁFICO DE CONCIERTO ─────────────────── */
+.admin-auth__bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.admin-auth__stage-photo {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    linear-gradient(180deg, rgba(7, 17, 43, 0.72) 0%, rgba(7, 17, 43, 0.88) 100%),
+    url('/images/concert-bg.jpg');
+  background-size: cover;
+  background-position: center 30%;
+  filter: saturate(1.2);
+  transform: scale(1.04);
+}
+
+/* Luces ambientales de escenario en azul y naranja */
+.admin-auth__glow-blue {
+  position: absolute;
+  top: -20%;
+  left: 10%;
+  width: 55vw;
+  height: 55vw;
+  min-width: 420px;
+  min-height: 420px;
+  background: radial-gradient(circle, rgba(2, 77, 223, 0.45) 0%, transparent 68%);
+  filter: blur(70px);
+}
+
+.admin-auth__glow-orange {
+  position: absolute;
+  bottom: -20%;
+  right: 10%;
+  width: 50vw;
+  height: 50vw;
+  min-width: 380px;
+  min-height: 380px;
+  background: radial-gradient(circle, rgba(255, 107, 53, 0.35) 0%, transparent 68%);
+  filter: blur(70px);
+}
+
+/* ─── CONTENEDOR CENTRAL ─────────────────────────────────── */
+.admin-auth__container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 28rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ─── LOGO Y MARCA SUPERIOR ──────────────────────────────── */
+.admin-auth__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 2rem;
+}
+
+.brand__logo {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex-shrink: 0;
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+}
+
+.brand__name {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.brand__accent {
+  color: var(--accent-orange);
+  font-weight: 800;
+}
+
+.brand__badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(2, 77, 223, 0.35);
+  border: 1px solid rgba(2, 77, 223, 0.6);
+  color: #93C5FD;
+  margin-left: 0.35rem;
+}
+
+/* ─── LA CARD BLANCA (EXACTA AL PIXEL DE TU CAPTURA) ─────── */
+.auth-card {
+  width: 100%;
+  background: var(--card-bg);
+  border-radius: 1.25rem;
+  box-shadow: 0 25px 60px -10px rgba(0, 0, 0, 0.45), 0 0 1px rgba(255, 255, 255, 0.2);
+  padding: 2.75rem 2.25rem 2.25rem;
+  box-sizing: border-box;
+}
+
+.auth-card__header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.auth-card__title {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 800;
+  color: var(--text-dark);
+  letter-spacing: -0.03em;
+}
+
+.auth-card__subtitle {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.form-status {
+  background: #FEE2E2;
+  color: #DC2626;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  margin-bottom: 1.25rem;
+  text-align: center;
+}
+
+.field {
+  margin-bottom: 1.35rem;
+}
+
+.field__label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.field__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 3.5rem;
+  border: 1.5px solid var(--input-border);
+  border-radius: 0.65rem;
+  background: #FFFFFF;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-sizing: border-box;
+}
+
+.field__control:focus-within {
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 3px rgba(2, 77, 223, 0.18);
+}
+
+.field__icon {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  color: #94A3B8;
+  flex-shrink: 0;
+}
+
+.field__icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.field__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text-dark);
+  padding-right: 1rem;
+}
+
+.field__input::placeholder {
+  color: #94A3B8;
+}
+
+.field__toggle {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: #94A3B8;
+  cursor: pointer;
+  border-radius: 0 0.65rem 0.65rem 0;
+}
+
+.field__toggle:hover {
+  color: var(--text-dark);
+}
+
+.field__toggle svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.forgot {
+  display: flex;
+  justify-content: flex-end;
+  margin: -0.25rem 0 1.75rem;
+}
+
+.link {
+  color: var(--primary-blue);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.btn-primary {
+  width: 100%;
+  height: 3.65rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: var(--accent-orange);
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 20px -6px rgba(255, 107, 53, 0.55);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-primary:hover {
+  background: var(--accent-orange-hover);
+}
+
+.btn-primary:active {
+  transform: translateY(1px);
+}
+
+.btn-primary:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* ─── FOOTER ─────────────────────────────────────────────── */
+.admin-auth__footer {
+  margin-top: 2rem;
+  text-align: center;
+}
+
+.admin-auth__footer p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ─── RESPONSIVE ─────────────────────────────────────────── */
+@media (max-width: 500px) {
+  .auth-card {
+    padding: 2.25rem 1.5rem 1.75rem;
+  }
+
+  .auth-card__title {
+    font-size: 1.9rem;
+  }
+
+  .brand__name {
+    font-size: 1.7rem;
+  }
+}
+
+.btn-dev {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  background: transparent;
+  border: 1.5px dashed #999;
+  border-radius: 8px;
+  color: #666;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.btn-dev:hover {
+  border-color: var(--color-accent, #FF6B35);
+  color: var(--color-accent, #FF6B35);
+}

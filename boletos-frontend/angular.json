@@ -6,17 +6,18 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "boletos-frontend": {
+    "web-publica": {
       "projectType": "application",
       "schematics": {},
       "root": "",
-      "sourceRoot": "src",
+      "sourceRoot": "src/web-publica",
       "prefix": "app",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "browser": "src/main.ts",
+            "browser": "src/web-publica/main.ts",
+            "index": "src/web-publica/index.html",
             "tsConfig": "tsconfig.app.json",
             "assets": [
               {
@@ -27,10 +28,8 @@
             "styles": [
               "src/styles.css"
             ],
-            "outputMode": "static",
-            "security": {
-              "allowedHosts": []
-            }
+            "outputPath": "dist/web-publica",
+            "outputMode": "static"
           },
           "configurations": {
             "production": {
@@ -38,12 +37,7 @@
                 {
                   "type": "initial",
                   "maximumWarning": "500kB",
-                  "maximumError": "1MB"
-                },
-                {
-                  "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumError": "2MB"
                 }
               ],
               "outputHashing": "all"
@@ -58,18 +52,79 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 4200
+          },
           "configurations": {
             "production": {
-              "buildTarget": "boletos-frontend:build:production"
+              "buildTarget": "web-publica:build:production"
             },
             "development": {
-              "buildTarget": "boletos-frontend:build:development"
+              "buildTarget": "web-publica:build:development"
             }
           },
           "defaultConfiguration": "development"
+        }
+      }
+    },
+    "panel-interno": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "",
+      "sourceRoot": "src/panel-interno",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/panel-interno/main.ts",
+            "index": "src/panel-interno/index.html",
+            "tsConfig": "tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/styles.css"
+            ],
+            "outputPath": "dist/panel-interno",
+            "outputMode": "static"
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "2MB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
         },
-        "test": {
-          "builder": "@angular/build:unit-test"
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 4201
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "panel-interno:build:production"
+            },
+            "development": {
+              "buildTarget": "panel-interno:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
         }
       }
     }

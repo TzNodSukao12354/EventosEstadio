@@ -37,7 +37,7 @@ Este servicio hace todas las peticiones al backend:
 | `getMisEntradas()` | GET /entradas | Obtiene mis entradas |
 | `reportarPerdida(id)` | PUT /entradas/{id}/reportar-perdida | Reporta una entrada perdida |
 | `cancelarEntrada(id)` | DELETE /entradas/{id} | Cancela una entrada |
-| `comprarEntradaConAsiento(datos)` | POST /entradas + POST /api/asientos/reservar | Compra con asiento específico |
+| `comprarEntradaConAsiento(datos)` | POST /entradas | Compra y registra el asiento específico en una sola operación |
 
 Ejemplo de código:
 ```typescript

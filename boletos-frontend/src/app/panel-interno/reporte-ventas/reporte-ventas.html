@@ -1,0 +1,172 @@
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="h4 mb-0">📊 Reporte de ventas — {{ reporte?.nombreEvento || 'Evento' }}</h2>
+    <button *ngIf="reporte" type="button" class="btn btn-outline-success btn-sm" (click)="exportarCSV()">
+      <i class="bi bi-download me-1"></i>Exportar CSV
+    </button>
+  </div>
+
+  <!-- Cargando -->
+  <div *ngIf="cargando" class="text-center py-5">
+    <span class="spinner-border text-primary me-2"></span>
+    Cargando reporte...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="alert alert-danger" role="alert">
+    {{ error }}
+  </div>
+
+  <!-- Resumen general -->
+  <div *ngIf="reporte && !cargando">
+    <div class="row mb-4">
+      <div class="col-md-3 mb-3">
+        <div class="card text-center shadow-sm">
+          <div class="card-body">
+            <h6 class="text-muted small">Total entradas</h6>
+            <p class="h3 mb-0">{{ reporte.totalEntradas }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-3">
+        <div class="card text-center shadow-sm border-success">
+          <div class="card-body">
+            <h6 class="text-muted small">Vigentes</h6>
+            <p class="h3 mb-0 text-success">{{ reporte.vigentes }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-3">
+        <div class="card text-center shadow-sm border-primary">
+          <div class="card-body">
+            <h6 class="text-muted small">Usadas</h6>
+            <p class="h3 mb-0 text-primary">{{ reporte.usadas }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-3">
+        <div class="card text-center shadow-sm border-secondary">
+          <div class="card-body">
+            <h6 class="text-muted small">Canceladas</h6>
+            <p class="h3 mb-0 text-secondary">{{ reporte.canceladas }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ingresos -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <div class="row align-items-center">
+          <div class="col-md-6">
+            <h5 class="mb-1">Ingreso estimado (pagos reales)</h5>
+            <p class="h2 text-success mb-0">S/{{ reporte.ingresoEstimado | number:'1.2-2' }}</p>
+          </div>
+          <div class="col-md-6">
+            <div class="alert alert-warning small mb-0">
+              ⚠️ Entradas simuladas: <strong>{{ reporte.simuladas }}</strong> — no representan dinero real.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gráfico de barras: Entradas por zona -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h5 class="mb-3">Entradas por zona</h5>
+        <div *ngFor="let zona of reporte.porZona" class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-bold">{{ zona.zonaNombre }}</span>
+            <span class="text-muted small">{{ zona.totalEntradas }} entradas ({{ porcentajeVendidas(zona) }}%)</span>
+          </div>
+          <div class="progress" style="height: 24px;">
+            <div class="progress-bar bg-success" role="progressbar"
+              [ngStyle]="{ 'width': porcentajeVendidas(zona) + '%' }"
+              [attr.aria-valuenow]="porcentajeVendidas(zona)"
+              aria-valuemin="0" aria-valuemax="100">
+              {{ zona.vigentes }}
+            </div>
+            <div class="progress-bar bg-primary" role="progressbar"
+              *ngIf="zona.usadas > 0"
+              [ngStyle]="{ 'width': (zona.usadas / reporte.totalEntradas * 100) + '%' }"
+              [attr.aria-valuenow]="zona.usadas"
+              aria-valuemin="0" aria-valuemax="100">
+              {{ zona.usadas }}
+            </div>
+            <div class="progress-bar bg-secondary" role="progressbar"
+              *ngIf="zona.canceladas > 0"
+              [ngStyle]="{ 'width': (zona.canceladas / reporte.totalEntradas * 100) + '%' }"
+              [attr.aria-valuenow]="zona.canceladas"
+              aria-valuemin="0" aria-valuemax="100">
+              {{ zona.canceladas }}
+            </div>
+          </div>
+          <div class="d-flex gap-3 mt-1 small text-muted">
+            <span>🟢 Vigentes: {{ zona.vigentes }}</span>
+            <span>🔵 Usadas: {{ zona.usadas }}</span>
+            <span>⚫ Canceladas: {{ zona.canceladas }}</span>
+            <span>🟡 Simuladas: {{ zona.simuladas }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gráfico de barras: Ingreso por zona -->
+    <div *ngIf="reporte.ingresoEstimado > 0" class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h5 class="mb-3">Ingreso por zona</h5>
+        <div *ngFor="let zona of reporte.porZona" class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-bold">{{ zona.zonaNombre }}</span>
+            <span class="text-muted small">S/{{ zona.ingresoEstimado | number:'1.2-2' }} ({{ porcentajeIngreso(zona) }}%)</span>
+          </div>
+          <div class="progress" style="height: 20px;">
+            <div class="progress-bar bg-success" role="progressbar"
+              [ngStyle]="{ 'width': porcentajeIngreso(zona) + '%' }"
+              [attr.aria-valuenow]="porcentajeIngreso(zona)"
+              aria-valuemin="0" aria-valuemax="100">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detalle por zona -->
+    <h5 class="mb-3">Detalle por zona</h5>
+    <div class="table-responsive">
+      <table class="table table-striped table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Zona</th>
+            <th class="text-center">Total</th>
+            <th class="text-center">Vigentes</th>
+            <th class="text-center">Usadas</th>
+            <th class="text-center">Canceladas</th>
+            <th class="text-center">Simuladas</th>
+            <th class="text-end">Ingreso estimado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let zona of reporte.porZona">
+            <td><strong>{{ zona.zonaNombre }}</strong></td>
+            <td class="text-center">{{ zona.totalEntradas }}</td>
+            <td class="text-center">
+              <span class="badge bg-success">{{ zona.vigentes }}</span>
+            </td>
+            <td class="text-center">
+              <span class="badge bg-primary">{{ zona.usadas }}</span>
+            </td>
+            <td class="text-center">
+              <span class="badge bg-secondary">{{ zona.canceladas }}</span>
+            </td>
+            <td class="text-center">
+              <span class="badge bg-warning text-dark">{{ zona.simuladas }}</span>
+            </td>
+            <td class="text-end">S/{{ zona.ingresoEstimado | number:'1.2-2' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

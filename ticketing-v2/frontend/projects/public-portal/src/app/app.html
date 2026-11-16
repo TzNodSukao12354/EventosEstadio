@@ -1,0 +1,200 @@
+<div class="site-shell">
+  <header class="site-header">
+    <a class="brand" href="#" (click)="backToEvents()">
+      <span class="brand-mark">T</span>
+      <span>Ticketing<strong>Eventos</strong></span>
+    </a>
+    <nav aria-label="Navegación principal">
+      <a href="#events" *ngIf="!selectedEvent">Eventos</a>
+      <a href="#zones" *ngIf="selectedEvent">Zonas y precios</a>
+      <a class="organizer-link" href="http://localhost:4300">Panel de organizador</a>
+    </nav>
+  </header>
+
+  <main>
+    <ng-container *ngIf="!selectedEvent; else eventDetails">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">VIVE LOS EVENTOS DE PERÚ</p>
+          <h1>Encuentra tu<br><em>próximo plan.</em></h1>
+          <p class="hero-intro">Descubre eventos, revisa sus zonas y encuentra una experiencia para recordar.</p>
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input [(ngModel)]="searchText" placeholder="Busca un evento, artista o ciudad"
+                   aria-label="Buscar eventos">
+            <a href="#events">Buscar</a>
+          </label>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-ticket">
+            <span>ENTRADAS</span>
+            <strong>Tu noche<br>empieza aquí</strong>
+            <i></i>
+          </div>
+          <span class="hero-orbit orbit-one"></span>
+          <span class="hero-orbit orbit-two"></span>
+          <span class="hero-spark">✳</span>
+        </div>
+      </section>
+
+      <section class="event-section" id="events">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">ENCUENTRA TU EXPERIENCIA</p>
+            <h2>Próximos eventos</h2>
+          </div>
+          <button class="text-button" type="button" (click)="loadEvents()">Actualizar eventos ↗</button>
+        </div>
+
+        <div class="category-list" aria-label="Filtrar por categoría">
+          <button *ngFor="let category of categories" type="button"
+                  [class.active]="categoryFilter === category.value"
+                  (click)="chooseCategory(category.value)">
+            {{ category.label }}
+          </button>
+        </div>
+
+        <div class="state-card" *ngIf="loading">Cargando eventos publicados…</div>
+        <div class="state-card error-state" *ngIf="!loading && loadError" role="alert">
+          {{ loadError }} <button type="button" (click)="loadEvents()">Reintentar</button>
+        </div>
+        <div class="state-card" *ngIf="!loading && !loadError && !filteredEvents.length">
+          <strong>{{ events.length ? 'No encontramos eventos con esos filtros.' : 'Aún no hay eventos publicados.' }}</strong>
+          <span>Cuando un organizador publique un evento, aparecerá aquí.</span>
+        </div>
+
+        <div class="events-grid" *ngIf="!loading && filteredEvents.length">
+          <article class="event-card" *ngFor="let event of filteredEvents">
+            <div class="event-art" [attr.data-category]="event.category">
+              <span class="art-kicker">{{ categoryLabel(event.category) }}</span>
+              <span class="art-title">{{ event.title }}</span>
+              <span class="art-caption">{{ event.city }} · {{ event.startsAt | date:'MMM d, y' }}</span>
+              <span class="art-stamp">EN VIVO</span>
+            </div>
+            <div class="event-card-content">
+              <p class="event-date">{{ event.startsAt | date:'EEEE, d MMM · HH:mm' }}</p>
+              <h3>{{ event.title }}</h3>
+              <p class="event-location">{{ event.venueName }} · {{ event.city }}</p>
+              <div class="card-bottom">
+                <span *ngIf="fromPrice(event) !== null">Desde <strong>{{ fromPrice(event) | currency:'PEN':'symbol':'1.2-2' }}</strong></span>
+                <span *ngIf="fromPrice(event) === null">Próximamente</span>
+                <button type="button" (click)="openEvent(event)">Ver evento <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </ng-container>
+
+    <ng-template #eventDetails>
+      <section class="detail-page" *ngIf="selectedEvent as event">
+        <button class="back-link" type="button" (click)="backToEvents()">← Volver a eventos</button>
+        <div class="detail-hero event-art" [attr.data-category]="event.category">
+          <span class="art-kicker">{{ categoryLabel(event.category) }}</span>
+          <span class="art-title">{{ event.title }}</span>
+          <span class="art-caption">{{ event.venueName }} · {{ event.city }}</span>
+          <span class="art-stamp">EVENTO</span>
+        </div>
+        <div class="detail-heading">
+          <div>
+            <p class="eyebrow">{{ categoryLabel(event.category) }}</p>
+            <h1>{{ event.title }}</h1>
+            <p class="detail-meta">{{ event.startsAt | date:'EEEE, d MMMM y · HH:mm' }} <span>·</span> {{ event.venueName }}, {{ event.city }}</p>
+          </div>
+          <a class="primary-link" href="#zones">Ver zonas y precios <span>↓</span></a>
+        </div>
+
+        <div class="detail-grid">
+          <section class="content-panel" id="zones">
+            <div class="section-head compact">
+              <div>
+                <p class="eyebrow">ELIGE TU EXPERIENCIA</p>
+                <h2>Zonas y precios</h2>
+              </div>
+            </div>
+            <p class="map-note">
+              Los colores identifican las zonas configuradas por el organizador. El plano oficial del recinto aún no está cargado.
+              El aforo mostrado es la capacidad configurada, no disponibilidad en tiempo real.
+            </p>
+            <div class="zone-list">
+              <article class="zone-card" *ngFor="let zone of event.zones"
+                       [class.selected]="selectedZoneId === zone.id">
+                <span class="zone-swatch" [style.backgroundColor]="zone.color"></span>
+                <div class="zone-info">
+                  <strong>{{ zone.name }}</strong>
+                  <span>Aforo configurado: {{ zone.capacity }}</span>
+                </div>
+                <div class="zone-price">
+                  <strong>{{ zone.price | currency:'PEN':'symbol':'1.2-2' }}</strong>
+                  <button type="button" (click)="selectZone(zone.id)">
+                    {{ selectedZoneId === zone.id ? 'Seleccionada' : 'Seleccionar' }}
+                  </button>
+                </div>
+              </article>
+              <div class="state-card" *ngIf="!event.zones.length">Este evento aún no tiene zonas publicadas.</div>
+            </div>
+          </section>
+
+          <aside class="content-panel about-panel">
+            <p class="eyebrow">SOBRE EL EVENTO</p>
+            <h2>Detalles</h2>
+            <p class="event-description">{{ event.description }}</p>
+            <div class="event-fact"><span>Fecha</span><strong>{{ event.startsAt | date:'d MMMM y' }}</strong></div>
+            <div class="event-fact"><span>Hora</span><strong>{{ event.startsAt | date:'HH:mm' }}</strong></div>
+            <div class="event-fact"><span>Lugar</span><strong>{{ event.venueName }}</strong></div>
+            <div class="event-fact"><span>Ciudad</span><strong>{{ event.city }}</strong></div>
+          </aside>
+        </div>
+
+        <section class="checkout-panel content-panel" id="checkout" *ngIf="selectedZone as zone">
+          <div class="section-head compact">
+            <div>
+              <p class="eyebrow">RESERVA DE ENTRADAS</p>
+              <h2>Finalizar compra</h2>
+            </div>
+            <span class="demo-badge">PAGO DE DEMOSTRACIÓN</span>
+          </div>
+          <div class="checkout-grid">
+            <div class="order-summary">
+              <p class="eyebrow">RESUMEN</p>
+              <h3>{{ event.title }}</h3>
+              <div class="summary-row"><span>Zona</span><strong>{{ zone.name }}</strong></div>
+              <label class="summary-row">
+                <span>Cantidad</span>
+                <input type="number" name="quantity" min="1" max="10" [(ngModel)]="quantity" required>
+              </label>
+              <div class="summary-row total-row"><span>Total de demostración</span><strong>{{ checkoutTotal | currency:'PEN':'symbol':'1.2-2' }}</strong></div>
+            </div>
+            <form class="buyer-form" (ngSubmit)="simulatePayment()">
+              <p class="eyebrow">TUS DATOS</p>
+              <label for="buyer-name">Nombre completo</label>
+              <input id="buyer-name" name="buyerName" [(ngModel)]="buyer.name" required autocomplete="name">
+              <label for="buyer-email">Correo electrónico</label>
+              <input id="buyer-email" name="buyerEmail" type="email" [(ngModel)]="buyer.email" required autocomplete="email">
+              <label for="buyer-phone">Celular</label>
+              <input id="buyer-phone" name="buyerPhone" type="tel" [(ngModel)]="buyer.phone" required autocomplete="tel">
+              <span class="eyebrow payment-label">MÉTODO DE PAGO DE PRUEBA</span>
+              <div class="payment-methods">
+                <button type="button" [class.active]="paymentMethod === 'YAPE'" (click)="paymentMethod = 'YAPE'">Yape</button>
+                <button type="button" [class.active]="paymentMethod === 'PLIN'" (click)="paymentMethod = 'PLIN'">Plin</button>
+                <button type="button" [class.active]="paymentMethod === 'CARD'" (click)="paymentMethod = 'CARD'">Tarjeta</button>
+              </div>
+              <p class="demo-warning">Esta vista solo demuestra el diseño. No se cobra, no se emite un boleto y todavía no se envía correo ni WhatsApp.</p>
+              <button class="pay-button" type="submit">Probar pago de demostración · {{ checkoutTotal | currency:'PEN':'symbol':'1.2-2' }}</button>
+              <p class="demo-result" role="status" *ngIf="checkoutNotice">{{ checkoutNotice }}</p>
+            </form>
+          </div>
+        </section>
+      </section>
+    </ng-template>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="#">
+      <span class="brand-mark">T</span>
+      <span>Ticketing<strong>Eventos</strong></span>
+    </a>
+    <p>Descubre eventos y vive cada momento.</p>
+    <a href="http://localhost:4300">Acceso para organizadores</a>
+  </footer>
+</div>

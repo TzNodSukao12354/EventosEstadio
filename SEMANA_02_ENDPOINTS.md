@@ -64,8 +64,8 @@ Usamos anotaciones especiales de Spring Boot:
 
 #### `AsientoController.java`
 - `GET /api/asientos/evento/{id}/zona/{id}` → Obtiene el mapa de asientos
-- `POST /api/asientos/reservar` → Reserva un asiento específico
-- `POST /api/asientos/liberar` → Libera un asiento reservado
+- La compra con asiento se realiza mediante `POST /entradas`, enviando `fila` y `columna`
+- `DELETE /entradas/{id}` → Cancela la entrada y libera el asiento asociado
 
 ## Ejemplo de código
 

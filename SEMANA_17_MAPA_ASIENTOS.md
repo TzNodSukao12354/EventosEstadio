@@ -63,8 +63,10 @@ Este service genera los asientos automáticamente:
 | Endpoint | ¿Qué hace? |
 |----------|-----------|
 | `GET /api/asientos/evento/{id}/zona/{id}` | Obtiene el mapa de asientos de una zona |
-| `POST /api/asientos/reservar` | Reserva un asiento específico |
-| `POST /api/asientos/liberar` | Libera un asiento reservado |
+| `POST /entradas` | Compra una entrada con `fila` y `columna`; registra el asiento con la entrada |
+| `DELETE /entradas/{id}` | Cancela la entrada y libera su asiento y cupo |
+
+La compra no reserva el asiento en una llamada previa desde el frontend: el backend registra la entrada y ocupa el asiento dentro de la misma transacción.
 
 ### Frontend
 

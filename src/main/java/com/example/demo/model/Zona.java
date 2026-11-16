@@ -11,10 +11,12 @@ public class Zona {
     private int id;
 
     private int estadioId;
+    private Integer eventoId;
     private String nombre; // Ej: Popular, Oriente, VIP, Categoria 1
     private double precio;
     private int aforoMaximo;
     private int aforoActual;
+    private Boolean requiereAsiento;
     
     /**
      * Formación del escenario para esta zona.
@@ -52,6 +54,14 @@ public class Zona {
         this.estadioId = estadioId;
     }
 
+    public Integer getEventoId() {
+        return eventoId;
+    }
+
+    public void setEventoId(Integer eventoId) {
+        this.eventoId = eventoId;
+    }
+
     public String getNombre() {
         return nombre;
     }
@@ -82,6 +92,14 @@ public class Zona {
 
     public void setAforoActual(int aforoActual) {
         this.aforoActual = aforoActual;
+    }
+
+    public Boolean getRequiereAsiento() {
+        return requiereAsiento;
+    }
+
+    public void setRequiereAsiento(Boolean requiereAsiento) {
+        this.requiereAsiento = requiereAsiento;
     }
 
     public String getFormacion() {

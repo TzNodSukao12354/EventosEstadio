@@ -1,0 +1,10 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #f5f7fb;
+}
+
+.card {
+  border: 0;
+  border-radius: 0.9rem;
+}

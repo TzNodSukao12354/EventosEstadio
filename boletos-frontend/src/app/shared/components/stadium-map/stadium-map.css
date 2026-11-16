@@ -1,0 +1,140 @@
+:host {
+  display: block;
+}
+
+/* ── Contenedor principal ── */
+.stadium-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  user-select: none;
+}
+
+/* ── SVG base ── */
+.stadium-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ── Sectores: estado base ── */
+.sector path,
+.sector rect {
+  transition: fill 0.15s ease, filter 0.15s ease;
+  cursor: pointer;
+}
+
+/* Disponible — rojo estadio */
+.sector--disponible path,
+.sector--disponible rect {
+  fill: #b71c1c;
+  stroke: white;
+  stroke-width: 2;
+}
+
+.sector--disponible:hover path,
+.sector--disponible:hover rect {
+  fill: #d32f2f;
+  filter: drop-shadow(0 0 6px rgba(183, 28, 28, 0.6));
+}
+
+/* Seleccionado */
+.sector--seleccionado path,
+.sector--seleccionado rect {
+  fill: #024DDF;
+  stroke: white;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 8px rgba(2, 77, 223, 0.7));
+}
+
+/* Agotado / deshabilitado */
+.sector--agotado path,
+.sector--agotado rect {
+  fill: #616161;
+  stroke: #9e9e9e;
+  stroke-width: 1.5;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Palcos — tono más oscuro */
+.sector--disponible.palcos path,
+.sector--disponible.palcos rect {
+  fill: #880e0e;
+}
+
+/* ── Etiquetas de sector ── */
+.sector-label {
+  fill: white;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+.sector-label--small {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+/* ── Tooltip flotante ── */
+.stadium-tooltip {
+  position: absolute;
+  background: white;
+  border-radius: 6px;
+  padding: 10px 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+  border-top: 3px solid #b71c1c;
+  z-index: 10;
+  animation: fadeIn 0.15s ease;
+}
+
+.tooltip-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #121212;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.tooltip-price {
+  font-size: 12px;
+  color: #444;
+}
+
+.tooltip-aforo {
+  font-size: 11px;
+  color: #888;
+}
+
+.tooltip-arrow {
+  position: absolute;
+  bottom: -7px;
+  left: 20px;
+  width: 14px;
+  height: 14px;
+  background: white;
+  transform: rotate(45deg);
+  border-right: 1px solid #eee;
+  border-bottom: 1px solid #eee;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Fallback ── */
+.zona-sin-mapa {
+  padding: 24px;
+}
+

@@ -3,11 +3,14 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test",
-    "serve:ssr:boletos-frontend": "node dist/boletos-frontend/server/server.mjs"
+    "start": "ng serve web-publica --configuration=development --port=4200",
+    "start:publica": "ng serve web-publica --configuration=development --port=4200",
+    "start:interno": "ng serve panel-interno --configuration=development --port=4201",
+    "build": "ng build web-publica && ng build panel-interno",
+    "build:publica": "ng build web-publica",
+    "build:interno": "ng build panel-interno",
+    "watch": "ng build web-publica --watch --configuration development",
+    "test": "ng test"
   },
   "private": true,
   "packageManager": "npm@11.11.0",
@@ -22,6 +25,7 @@
     "@angular/ssr": "^21.2.26",
     "bootstrap": "^5.3.8",
     "express": "^5.1.0",
+    "html5-qrcode": "^2.3.8",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

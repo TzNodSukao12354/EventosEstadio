@@ -1,7 +1,358 @@
 /* Importar Bootstrap */
 @import "bootstrap/dist/css/bootstrap.min.css";
 
-/* Aquí puedes agregar tus estilos personalizados */
+/* Google Fonts - Inter */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+/* ===== ESTILOS GLOBALES — TicketBeCause ===== */
+:root {
+  /* Paleta oficial TicketBeCause (Regla 60/30/10) */
+  --color-primary: #024DDF;          /* Azul principal (30%) - Header, links, botones primarios */
+  --color-primary-dark: #023BB0;
+  --color-primary-light: #3D7BF0;
+  --color-accent: #FF6B35;           /* Naranja acento (10%) - Botón Comprar, destacados, CTAs */
+  --color-accent-dark: #E85520;
+  --color-accent-light: #FF885A;
+  --color-secondary: var(--color-accent);
+  --color-bg: #FFFFFF;               /* Blanco (60%) - Fondo principal */
+  --color-text: #121212;             /* Negro texto / footer */
+  --color-surface: #F5F5F5;          /* Gris claro - Cards, fondos secundarios */
+  
+  --color-success: #10B981;
+  --color-danger: #EF4444;
+  --color-dark: #121212;
+  --color-gray: #64748B;
+  --color-light-gray: #F5F5F5;
+  --color-white: #FFFFFF;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* {
+  font-family: 'Inter', sans-serif;
+}
+
 body {
-  background-color: #f8f9fa;
+  background-color: #F9FAFB;
+  color: var(--color-dark);
+}
+
+/* ===== BOTONES ===== */
+.btn-primary {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.btn-primary:hover {
+  background-color: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+}
+
+.btn-secondary {
+  background-color: var(--color-secondary);
+  border-color: var(--color-secondary);
+  color: white;
+}
+
+/* ===== TARJETAS ===== */
+.card {
+  border-radius: var(--radius);
+  border: none;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.card-shadow {
+  box-shadow: var(--shadow-md);
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: 260px;
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-dark) 0%, #111827 100%);
+  color: white;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  padding: 0;
+}
+
+.sidebar-brand {
+  padding: 24px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.sidebar-nav {
+  padding: 16px 0;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  padding: 12px 20px;
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  transition: all 0.2s;
+  gap: 12px;
+}
+
+.sidebar-link:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: white;
+  text-decoration: none;
+}
+
+.sidebar-link.active {
+  background-color: var(--color-primary);
+  color: white;
+}
+
+.sidebar-link i {
+  width: 20px;
+  text-align: center;
+}
+
+/* ===== CONTENIDO PRINCIPAL ===== */
+.main-content {
+  margin-left: 260px;
+  min-height: 100vh;
+  background-color: #F9FAFB;
+}
+
+/* ===== TOPBAR ===== */
+.topbar {
+  background-color: white;
+  padding: 16px 24px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.topbar-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-dark);
+  margin: 0;
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topbar-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+/* ===== KPI CARDS ===== */
+.kpi-card {
+  background: white;
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  border-left: 4px solid var(--color-primary);
+}
+
+.kpi-card.success {
+  border-left-color: var(--color-success);
+}
+
+.kpi-card.warning {
+  border-left-color: var(--color-secondary);
+}
+
+.kpi-card.danger {
+  border-left-color: var(--color-danger);
+}
+
+.kpi-value {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--color-dark);
+}
+
+.kpi-label {
+  font-size: 0.875rem;
+  color: var(--color-gray);
+  margin-top: 4px;
+}
+
+/* ===== HERO SECTION ===== */
+.hero-section {
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+  color: white;
+  padding: 80px 0;
+  text-align: center;
+}
+
+.hero-title {
+  font-size: 3rem;
+  font-weight: 800;
+  margin-bottom: 16px;
+}
+
+.hero-subtitle {
+  font-size: 1.25rem;
+  opacity: 0.9;
+  margin-bottom: 32px;
+}
+
+.hero-search {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.hero-search input {
+  height: 56px;
+  border-radius: 28px;
+  border: none;
+  padding: 0 24px;
+  font-size: 1rem;
+  box-shadow: var(--shadow-lg);
+}
+
+/* ===== CATEGORÍAS PILL ===== */
+.category-pill {
+  display: inline-block;
+  padding: 8px 20px;
+  border-radius: 20px;
+  background-color: white;
+  color: var(--color-gray);
+  border: 2px solid #E5E7EB;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin: 4px;
+}
+
+.category-pill:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background-color: #EFF6FF;
+}
+
+.category-pill.active {
+  background-color: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+/* ===== EVENT CARDS ===== */
+.event-card {
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: white;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s, box-shadow 0.2s;
+  height: 100%;
+}
+
+.event-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+}
+
+.event-card-img {
+  height: 200px;
+  object-fit: cover;
+  width: 100%;
+}
+
+.event-card-body {
+  padding: 20px;
+}
+
+.event-card-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--color-dark);
+}
+
+.event-card-meta {
+  font-size: 0.875rem;
+  color: var(--color-gray);
+  margin-bottom: 12px;
+}
+
+.event-card-price {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+/* ===== LOGIN PAGE ===== */
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+}
+
+.login-card {
+  background: white;
+  border-radius: var(--radius);
+  padding: 48px 40px;
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 440px;
+}
+
+.login-logo {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.login-logo h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--color-primary);
+  margin-bottom: 8px;
+}
+
+.login-logo p {
+  color: var(--color-gray);
+  font-size: 0.95rem;
+}
+
+/* ===== FOOTER ===== */
+.footer {
+  background-color: var(--color-dark);
+  color: rgba(255, 255, 255, 0.7);
+  padding: 40px 0;
+  margin-top: 60px;
+}
+
+.footer a {
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+}
+
+.footer a:hover {
+  color: white;
 }

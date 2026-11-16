@@ -4,6 +4,7 @@ import com.example.demo.model.Zona;
 import com.example.demo.model.AsientoEvento;
 import com.example.demo.repository.AsientoEventoRepository;
 import com.example.demo.repository.ZonaRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,11 +23,14 @@ public class AsientoEventoService {
 
     private final AsientoEventoRepository asientoEventoRepository;
     private final ZonaRepository zonaRepository;
+    private final JdbcTemplate jdbcTemplate;
 
     @Autowired
-    public AsientoEventoService(AsientoEventoRepository asientoEventoRepository, ZonaRepository zonaRepository) {
+    public AsientoEventoService(AsientoEventoRepository asientoEventoRepository, ZonaRepository zonaRepository,
+                                JdbcTemplate jdbcTemplate) {
         this.asientoEventoRepository = asientoEventoRepository;
         this.zonaRepository = zonaRepository;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     /**
@@ -35,16 +39,14 @@ public class AsientoEventoService {
      */
     @Transactional
     public void generarAsientosParaZona(int eventoId, int zonaId) {
-        // Verificar si ya existen asientos
-        List<AsientoEvento> existentes = asientoEventoRepository.findByEventoIdAndZonaId(eventoId, zonaId);
-        if (!existentes.isEmpty()) {
-            logger.info("Asientos ya generados para evento {} zona {}", eventoId, zonaId);
+        Zona zona = zonaRepository.findByIdForUpdate(zonaId).orElse(null);
+        if (zona == null) {
+            logger.warn("Zona {} no encontrada para generar asientos", zonaId);
             return;
         }
 
-        Zona zona = zonaRepository.findById(zonaId).orElse(null);
-        if (zona == null) {
-            logger.warn("Zona {} no encontrada para generar asientos", zonaId);
+        if (asientoEventoRepository.existsByEventoIdAndZonaId(eventoId, zonaId)) {
+            logger.info("Asientos ya generados para evento {} zona {}", eventoId, zonaId);
             return;
         }
 
@@ -65,13 +67,24 @@ public class AsientoEventoService {
             }
         }
 
-        asientoEventoRepository.saveAll(asientos);
+        jdbcTemplate.batchUpdate(
+                "INSERT INTO asientos_evento (evento_id, zona_id, fila, columna, estado, documento_usuario) "
+                        + "VALUES (?, ?, ?, ?, 'DISPONIBLE', NULL)",
+                asientos,
+                500,
+                (statement, asiento) -> {
+                    statement.setInt(1, asiento.getEventoId());
+                    statement.setInt(2, asiento.getZonaId());
+                    statement.setString(3, asiento.getFila());
+                    statement.setInt(4, asiento.getColumna());
+                });
         logger.info("✅ Generados {} asientos para evento {} zona {} ({})", asientos.size(), eventoId, zonaId, zona.getNombre());
     }
 
     /**
      * Obtiene el mapa de asientos para una zona de un evento.
      */
+    @Transactional
     public Map<String, Object> obtenerMapaAsientos(int eventoId, int zonaId) {
         // Asegurar que existen los asientos
         generarAsientosParaZona(eventoId, zonaId);
@@ -112,8 +125,7 @@ public class AsientoEventoService {
      */
     @Transactional
     public String reservarAsiento(int eventoId, int zonaId, String fila, int columna, String documentoUsuario) {
-        List<AsientoEvento> asientos = asientoEventoRepository.findByEventoIdAndZonaId(eventoId, zonaId);
-        if (asientos.isEmpty()) {
+        if (!asientoEventoRepository.existsByEventoIdAndZonaId(eventoId, zonaId)) {
             generarAsientosParaZona(eventoId, zonaId);
         }
 

@@ -23,6 +23,10 @@ public class EstadioService {
         return estadioRepository.findAll();
     }
 
+    public List<Estadio> todosPorIds(List<Integer> ids) {
+        return estadioRepository.findAllById(ids);
+    }
+
     // Buscar un estadio por ID
     public Estadio obtener(int id) {
         Optional<Estadio> estadio = estadioRepository.findById(id);

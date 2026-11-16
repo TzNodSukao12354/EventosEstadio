@@ -2,15 +2,20 @@ package com.example.demo.controller;
 
 import org.springframework.web.bind.annotation.*;
 import com.example.demo.model.Estadio;
+import com.example.demo.service.AutorizacionService;
 import com.example.demo.service.EstadioService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import java.util.List;
 
 @RestController
 public class EstadioController {
     private final EstadioService estadioService;
+    private final AutorizacionService autorizacionService;
 
-    public EstadioController(EstadioService estadioService) {
+    public EstadioController(EstadioService estadioService, AutorizacionService autorizacionService) {
         this.estadioService = estadioService;
+        this.autorizacionService = autorizacionService;
     }
 
     // Endpoint para obtener todos los estadios
@@ -19,10 +24,10 @@ public class EstadioController {
         return estadioService.todos();
     }
 
-    // Endpoint para obtener un estadio por su ID
     @GetMapping("/estadios/{id}")
-    public Estadio obtenerEstadioPorId(@PathVariable int id) {
-        return estadioService.obtener(id);
+    public ResponseEntity<Estadio> obtenerEstadioPorId(@PathVariable int id) {
+        Estadio estadio = estadioService.obtener(id);
+        return estadio == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(estadio);
     }
 
     // Endpoint para agregar un nuevo estadio

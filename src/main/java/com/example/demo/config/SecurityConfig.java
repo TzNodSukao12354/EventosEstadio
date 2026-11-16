@@ -9,12 +9,8 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -38,14 +34,28 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // Endpoints públicos (cualquiera puede verlos)
-                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/auth/google/callback").permitAll()
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/estadios/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/eventos/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/zonas/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/asientos/**").permitAll()
 
-                        // Endpoints solo para ADMIN
+                        .requestMatchers(HttpMethod.GET, "/entradas/*/validar-ingreso")
+                        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/entradas/*/marcar-usada")
+                        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/validar-ticket/**")
+                        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/entradas/*/qr")
+                        .hasAnyRole("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.POST, "/entradas").permitAll()
+
+                        .requestMatchers(HttpMethod.POST, "/api/asientos/reservar").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/asientos/liberar").hasRole("ADMIN")
+
+                        // Los cambios de recintos completos siguen siendo globales.
                         .requestMatchers(HttpMethod.POST, "/estadios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/estadios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/estadios/**").hasRole("ADMIN")
@@ -53,6 +63,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/eventos/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/eventos/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/eventos/**").hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.POST, "/zonas/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/zonas/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/zonas/**").hasRole("ADMIN")
 
                         // Cualquier otra petición requiere estar autenticado
                         .anyRequest().authenticated()
@@ -66,23 +80,6 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-
-    @Bean
-    public UserDetailsService userDetailsService(PasswordEncoder encoder) {
-        UserDetails admin = User.builder()
-                .username("admin")
-                .password(encoder.encode("admin123"))
-                .roles("ADMIN")
-                .build();
-
-        UserDetails user = User.builder()
-                .username("user")
-                .password(encoder.encode("user123"))
-                .roles("USER")
-                .build();
-
-        return new InMemoryUserDetailsManager(admin, user);
     }
 
     // Exponer el AuthenticationManager como Bean para usarlo en AuthController

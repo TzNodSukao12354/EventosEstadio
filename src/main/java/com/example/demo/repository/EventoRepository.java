@@ -12,6 +12,9 @@ public interface EventoRepository extends JpaRepository<Evento, Integer> {
 
     // Forma automática de Spring Data JPA
     List<Evento> findByFase(String fase);
+    List<Evento> findByEstadioIdIn(List<Integer> estadioIds);
+    List<Evento> findByOrganizadorId(Long organizadorId);
+    List<Evento> findByEstadoPublicacionOrEstadoPublicacionIsNull(String estadoPublicacion);
 
     // Consulta JPQL con parámetro nombrado (:fase)
     @Query("SELECT ev FROM Evento ev WHERE ev.fase = :fase")

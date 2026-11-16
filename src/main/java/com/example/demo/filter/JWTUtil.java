@@ -4,6 +4,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -16,24 +17,30 @@ import java.util.function.Function;
 @Component
 public class JWTUtil {
 
-    // Clave secreta para firmar los tokens (debe tener al menos 256 bits = 32 caracteres)
-    private static final String SECRET_KEY = "miClaveSecretaMuyLargaParaJWT2024!";
-    private static final SecretKey KEY = Keys.hmacShaKeyFor(SECRET_KEY.getBytes(StandardCharsets.UTF_8));
+    private final SecretKey key;
 
-    // Tiempo de expiración del token: 1 hora (3600000 milisegundos)
-    private static final long EXPIRATION_TIME = 3600000;
+    @Value("${app.jwt.expiration-ms:3600000}")
+    private long expirationTime;
+
+    public JWTUtil(@Value("${app.jwt.secret}") String secret) {
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("app.jwt.secret debe tener al menos 32 bytes");
+        }
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
 
     // Generar un token JWT
-    public String generateToken(String username, String role) {
+    public String generateToken(String username, String role, long tokenVersion) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", role);
+        claims.put("tokenVersion", tokenVersion);
 
         return Jwts.builder()
                 .setClaims(claims)
                 .setSubject(username)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
-                .signWith(KEY, SignatureAlgorithm.HS256)
+                .setExpiration(new Date(System.currentTimeMillis() + expirationTime))
+                .signWith(key, SignatureAlgorithm.HS256)
                 .compact();
     }
 
@@ -46,6 +53,12 @@ public class JWTUtil {
     public String extractRole(String token) {
         Claims claims = extractAllClaims(token);
         return claims.get("role", String.class);
+    }
+
+    public Long extractTokenVersion(String token) {
+        Claims claims = extractAllClaims(token);
+        Object version = claims.get("tokenVersion");
+        return version instanceof Number number ? number.longValue() : null;
     }
 
     // Verificar si el token es válido
@@ -73,7 +86,7 @@ public class JWTUtil {
     // Extraer todos los claims del token
     private Claims extractAllClaims(String token) {
         return Jwts.parserBuilder()
-                .setSigningKey(KEY)
+                .setSigningKey(key)
                 .build()
                 .parseClaimsJws(token)
                 .getBody();

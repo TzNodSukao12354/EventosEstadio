@@ -1,25 +1,33 @@
 package com.example.demo.filter;
 
+import com.example.demo.repository.UsuarioRepository;
+import com.example.demo.model.Usuario;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Collections;
-
 @Component
 public class JWTAuthorizationFilter extends OncePerRequestFilter {
 
     private final JWTUtil jwtUtil;
+    private final UsuarioRepository usuarioRepository;
 
-    public JWTAuthorizationFilter(JWTUtil jwtUtil) {
+    public JWTAuthorizationFilter(JWTUtil jwtUtil, UsuarioRepository usuarioRepository) {
         this.jwtUtil = jwtUtil;
+        this.usuarioRepository = usuarioRepository;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+        return path.startsWith("/auth/") || "OPTIONS".equalsIgnoreCase(request.getMethod());
     }
 
     @Override
@@ -32,26 +40,32 @@ public class JWTAuthorizationFilter extends OncePerRequestFilter {
         // 2. Verificar si existe el token y si empieza con "Bearer "
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.replace("Bearer ", "");
+            String username;
+            Long tokenVersion;
 
             try {
-                // 3. Extraer el username y el rol del token
-                String username = jwtUtil.extractUsername(token);
-                String role = jwtUtil.extractRole(token);
-
-                // 4. Si el token es válido, configurar la autenticación en Spring Security
-                if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                    SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + role);
-
-                    UsernamePasswordAuthenticationToken authToken =
-                            new UsernamePasswordAuthenticationToken(username, null, Collections.singletonList(authority));
-
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-                }
-            } catch (Exception e) {
-                // Si el token es inválido o expiró, no hacemos nada (Spring Security lo rechazará)
+                username = jwtUtil.extractUsername(token);
+                tokenVersion = jwtUtil.extractTokenVersion(token);
+            } catch (JwtException | IllegalArgumentException e) {
                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 response.getWriter().write("Token invalido o expirado");
                 return;
+            }
+
+            Usuario usuario = username == null ? null : usuarioRepository.findByUsername(username).orElse(null);
+            boolean tokenVigente = tokenVersion != null && usuario != null
+                    && usuario.getTokenVersion() == tokenVersion;
+
+            if (!tokenVigente) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.getWriter().write("Token invalido o revocado");
+                return;
+            }
+
+            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                UsernamePasswordAuthenticationToken authToken =
+                        new UsernamePasswordAuthenticationToken(username, null, usuario.getAuthorities());
+                SecurityContextHolder.getContext().setAuthentication(authToken);
             }
         }
 

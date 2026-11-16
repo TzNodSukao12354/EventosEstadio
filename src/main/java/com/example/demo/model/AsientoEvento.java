@@ -3,7 +3,10 @@ package com.example.demo.model;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "asientos_evento")
+@Table(name = "asientos_evento", uniqueConstraints = @UniqueConstraint(
+        name = "uk_asiento_evento_ubicacion",
+        columnNames = {"evento_id", "zona_id", "fila", "columna"}
+))
 public class AsientoEvento {
 
     @Id

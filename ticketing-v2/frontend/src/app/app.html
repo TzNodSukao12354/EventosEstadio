@@ -1,0 +1,400 @@
+<main class="page">
+  <div class="guest-layout" *ngIf="!account">
+
+    <!-- LEFT PANEL: hero with background -->
+    <div class="hero-panel">
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <div class="brand-hero">
+          <img src="logo-icon.webp" alt="TicketBeCause logo" class="brand-logo-img">
+          <span class="brand-name">Ticket<strong>BeCause</strong></span>
+        </div>
+        <h1 class="hero-title">Tus eventos favoritos,<br><span class="hero-accent">tu impacto positivo.</span></h1>
+        <p class="hero-subtitle">Compra entradas, disfruta experiencias<br>y apoya causas que transforman vidas.</p>
+        <ul class="hero-features">
+          <li>
+            <span class="feature-icon">🛡️</span>
+            <div>
+              <strong>Pago seguro</strong>
+              <p>Tus datos y compras están protegidos.</p>
+            </div>
+          </li>
+          <li>
+            <span class="feature-icon">🧡</span>
+            <div>
+              <strong>Causas reales</strong>
+              <p>Cada entrada impulsa un cambio positivo.</p>
+            </div>
+          </li>
+          <li>
+            <span class="feature-icon">🎫</span>
+            <div>
+              <strong>Experiencias únicas</strong>
+              <p>Descubre eventos increíbles y sé parte de algo más grande.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+      <div class="hero-curve"></div>
+    </div>
+
+    <!-- RIGHT PANEL: login form -->
+    <section class="card login-card">
+      <h1 class="login-title">¡Bienvenido!</h1>
+      <p class="login-subtitle">Inicia sesión para continuar</p>
+
+      <div class="error" role="alert" *ngIf="error">{{ error }}</div>
+
+      <form (ngSubmit)="login()">
+        <label for="username">Correo electrónico</label>
+        <div class="input-wrapper">
+          <span class="input-icon">✉️</span>
+          <input id="username" name="username" [(ngModel)]="username"
+                 autocomplete="username" placeholder="ejemplo@correo.com" required>
+        </div>
+
+        <label for="password">Contraseña</label>
+        <div class="input-wrapper">
+          <span class="input-icon">🔒</span>
+          <input id="password" name="password" type="password" [(ngModel)]="password"
+                 autocomplete="current-password" placeholder="••••••••" required>
+        </div>
+
+        <a href="#" class="forgot-link">¿Olvidaste tu contraseña?</a>
+
+        <button class="btn-primary" type="submit" [disabled]="loading || !username || !password">
+          {{ loading ? 'Conectando…' : 'Iniciar sesión' }}
+        </button>
+      </form>
+    </section>
+
+  </div>
+
+  <section class="workspace" *ngIf="account">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">T</div>
+        <div>
+          <p class="eyebrow">PLATAFORMA DE EVENTOS</p>
+          <strong>Ticketing</strong>
+        </div>
+      </div>
+      <div class="profile">
+        <span><strong>{{ account.username }}</strong><small>{{ roleLabel }}</small></span>
+        <button class="secondary logout" type="button" (click)="logout()">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <section class="manager" *ngIf="isManager">
+      <div class="page-heading">
+        <p class="eyebrow">PANEL DE GESTIÓN</p>
+        <h1>Recintos y eventos</h1>
+        <p class="intro">Configura el recinto y sus zonas físicas; después crea el evento, asigna precios y publícalo.</p>
+      </div>
+
+      <div class="success" role="status" *ngIf="catalogSuccess">{{ catalogSuccess }}</div>
+      <div class="error" role="alert" *ngIf="catalogError">{{ catalogError }}</div>
+
+      <ol class="wizard-steps" aria-label="Pasos para configurar un evento">
+        <li [class.current]="managementStep === 1" [class.complete]="managementStep > 1"
+            [attr.aria-current]="managementStep === 1 ? 'step' : null">
+          <span>1</span><strong>Recinto</strong>
+        </li>
+        <li [class.current]="managementStep === 2" [class.complete]="managementStep > 2"
+            [attr.aria-current]="managementStep === 2 ? 'step' : null">
+          <span>2</span><strong>Evento</strong>
+        </li>
+        <li [class.current]="managementStep === 3" [class.complete]="managementStep > 3"
+            [attr.aria-current]="managementStep === 3 ? 'step' : null">
+          <span>3</span><strong>Zonas y precios</strong>
+        </li>
+        <li [class.current]="managementStep === 4" [attr.aria-current]="managementStep === 4 ? 'step' : null">
+          <span>4</span><strong>Revisar y publicar</strong>
+        </li>
+      </ol>
+
+      <section class="panel wizard-panel" *ngIf="managementStep === 1">
+        <div class="step-heading">
+          <div>
+            <p class="eyebrow">PASO 1 DE 4</p>
+            <h2>Crear recinto</h2>
+            <p class="muted">Registra el lugar y sus zonas físicas usando la información confirmada por el recinto.</p>
+          </div>
+        </div>
+          <form (ngSubmit)="createVenue()">
+            <label for="venue-name">Nombre del recinto</label>
+            <input id="venue-name" name="venueName" [(ngModel)]="venueForm.name" required maxlength="120">
+            <label for="venue-address">Dirección</label>
+            <input id="venue-address" name="venueAddress" [(ngModel)]="venueForm.address" required maxlength="200">
+            <div class="form-row">
+              <div>
+                <label for="venue-city">Ciudad</label>
+                <input id="venue-city" name="venueCity" [(ngModel)]="venueForm.city" required maxlength="100">
+              </div>
+              <div>
+                <label for="venue-type">Tipo</label>
+                <select id="venue-type" name="venueType" [(ngModel)]="venueForm.type" required>
+                  <option value="" disabled>Selecciona un tipo</option>
+                  <option value="Estadio">Estadio</option>
+                  <option value="Discoteca">Discoteca</option>
+                  <option value="Iglesia">Iglesia</option>
+                  <option value="Auditorio">Auditorio</option>
+                  <option value="Otro">Otro</option>
+                </select>
+              </div>
+              <div>
+                <label for="venue-capacity">Aforo total</label>
+                <input id="venue-capacity" name="venueCapacity" type="number" min="1"
+                       [(ngModel)]="venueForm.capacity" required>
+              </div>
+            </div>
+            <button type="submit" [disabled]="catalogLoading">Guardar recinto</button>
+          </form>
+
+          <div class="divider"></div>
+          <h3>Agregar zonas físicas</h3>
+          <p class="muted">Aforo disponible del recinto: {{ selectedVenueRemainingCapacity }}</p>
+          <form (ngSubmit)="addVenueZone()" *ngIf="venues.length; else noVenues">
+            <label for="zone-venue">Recinto</label>
+            <select id="zone-venue" name="zoneVenue" [(ngModel)]="selectedVenueId" required>
+              <option *ngFor="let venue of venues" [ngValue]="venue.id">{{ venue.name }}</option>
+            </select>
+            <label for="venue-zone-name">Nombre de zona</label>
+            <input id="venue-zone-name" name="venueZoneName" [(ngModel)]="venueZoneForm.name" required maxlength="80">
+            <div class="form-row">
+              <div>
+                <label for="venue-zone-color">Color de referencia</label>
+                <input id="venue-zone-color" name="venueZoneColor" type="color" [(ngModel)]="venueZoneForm.color">
+              </div>
+              <div>
+                <label for="venue-zone-capacity">Aforo de zona</label>
+                <input id="venue-zone-capacity" name="venueZoneCapacity" type="number" min="1"
+                       [max]="selectedVenueRemainingCapacity"
+                       [(ngModel)]="venueZoneForm.capacity" required>
+              </div>
+            </div>
+            <button type="submit" [disabled]="!selectedVenue || selectedVenueRemainingCapacity === 0">
+              Agregar zona
+            </button>
+          </form>
+          <ng-template #noVenues><p class="muted">Crea un recinto antes de agregar sus zonas físicas.</p></ng-template>
+
+          <div class="venue-list" *ngFor="let venue of venues">
+            <div class="list-heading">
+              <strong>{{ venue.name }}</strong>
+              <span>{{ venue.type || 'Tipo no registrado' }} · {{ venue.city }} · aforo {{ venue.capacity }}</span>
+            </div>
+            <div class="zone-chips">
+              <span class="zone-chip" *ngFor="let zone of venue.zones">
+                <i [style.backgroundColor]="zone.color"></i>{{ zone.name }} · {{ zone.capacity }}
+              </span>
+              <span class="muted" *ngIf="!venue.zones.length">Aún no tiene zonas.</span>
+            </div>
+          </div>
+
+        <div class="step-actions">
+          <span class="muted" *ngIf="selectedVenue && !selectedVenue.zones.length">
+            Agrega al menos una zona física para pasar al siguiente paso.
+          </span>
+          <button type="button" (click)="continueManagement()"
+                  [disabled]="!selectedVenue || !selectedVenue.zones.length">
+            Continuar al evento
+          </button>
+        </div>
+      </section>
+
+      <section class="panel wizard-panel" *ngIf="managementStep === 2">
+        <div class="step-heading">
+          <div>
+            <p class="eyebrow">PASO 2 DE 4</p>
+            <h2>Crear evento</h2>
+            <p class="muted">El evento se guardará como borrador; todavía no aparecerá en el catálogo público.</p>
+          </div>
+        </div>
+          <form (ngSubmit)="createEvent()" *ngIf="venues.length; else noVenuesForEvent">
+            <label for="event-title">Nombre del evento</label>
+            <input id="event-title" name="eventTitle" [(ngModel)]="eventForm.title" required maxlength="160">
+            <label for="event-description">Descripción</label>
+            <textarea id="event-description" name="eventDescription" rows="3"
+                      [(ngModel)]="eventForm.description" required maxlength="2000"></textarea>
+            <label for="event-date">Fecha y hora</label>
+            <input id="event-date" name="eventDate" type="datetime-local"
+                   [(ngModel)]="eventForm.startsAt" required>
+            <label for="event-venue">Recinto</label>
+            <select id="event-venue" name="eventVenue" [(ngModel)]="eventForm.venueId" required>
+              <option [ngValue]="null" disabled>Selecciona un recinto</option>
+              <option *ngFor="let venue of venues" [ngValue]="venue.id">{{ venue.name }} · {{ venue.city }}</option>
+            </select>
+            <p class="muted">El aforo del evento se calcula sumando las capacidades de sus zonas.</p>
+            <button type="submit" [disabled]="catalogLoading">Guardar como borrador</button>
+          </form>
+          <ng-template #noVenuesForEvent>
+            <p class="muted">Primero crea un recinto y una zona física para poder crear el evento.</p>
+          </ng-template>
+
+        <div class="step-actions">
+          <button class="secondary" type="button" (click)="previousManagementStep()">Volver</button>
+        </div>
+      </section>
+
+      <section class="panel wizard-panel" *ngIf="managementStep === 3">
+        <div class="step-heading">
+          <div>
+            <p class="eyebrow">PASO 3 DE 4</p>
+            <h2>Asignar zonas y precios</h2>
+            <p class="muted">El aforo total del evento no puede superar el aforo físico del recinto.</p>
+          </div>
+        </div>
+
+        <form (ngSubmit)="addEventZone()" *ngIf="draftEvents.length; else noEvents">
+          <label for="zone-event">Evento en borrador</label>
+          <select id="zone-event" name="zoneEvent" [(ngModel)]="selectedEventId"
+                  (ngModelChange)="selectDraftEvent($event)" required>
+            <option *ngFor="let event of draftEvents" [ngValue]="event.id">{{ event.title }}</option>
+          </select>
+          <label for="event-venue-zone">Zona del recinto</label>
+          <select id="event-venue-zone" name="eventVenueZone" [(ngModel)]="eventZoneForm.venueZoneId"
+                  (ngModelChange)="selectEventVenueZone($event)" required>
+            <option [ngValue]="null" disabled>Selecciona una zona</option>
+            <option *ngFor="let zone of availableZones" [ngValue]="zone.id">
+              {{ zone.name }} · máximo {{ zone.capacity }}
+            </option>
+          </select>
+          <div class="form-row">
+            <div>
+              <label for="event-zone-price">Precio (S/)</label>
+              <input id="event-zone-price" name="eventZonePrice" type="number" min="0" step="0.01"
+                     [(ngModel)]="eventZoneForm.price" required>
+            </div>
+            <div>
+              <label for="event-zone-capacity">Aforo para este evento</label>
+              <input id="event-zone-capacity" name="eventZoneCapacity" type="number" min="1"
+                     [max]="selectedEventZoneCapacity"
+                     [(ngModel)]="eventZoneForm.capacity" required>
+            </div>
+          </div>
+          <p class="muted">La capacidad de cada zona no puede superar la capacidad física de esa zona.</p>
+          <button type="submit" [disabled]="!availableZones.length">Asignar zona</button>
+        </form>
+        <ng-template #noEvents><p class="muted">Primero guarda un evento en borrador.</p></ng-template>
+
+        <div class="assigned-zones" *ngIf="selectedEvent">
+          <div class="list-heading">
+            <strong>{{ selectedEvent.title }}</strong>
+            <span>Capacidad configurada: {{ totalCapacity(selectedEvent) }} / {{ selectedEventVenue?.capacity }}</span>
+          </div>
+          <article class="event-zone-editor" *ngFor="let zone of selectedEvent.zones">
+            <div class="zone-editor-heading">
+              <span class="zone-chip"><i [style.backgroundColor]="zone.color"></i>{{ zone.name }}</span>
+              <span class="muted">Máximo físico: {{ venueZoneCapacity(zone.venueZoneId) }}</span>
+            </div>
+            <form class="zone-editor-form" (ngSubmit)="updateEventZone(selectedEvent, zone)">
+              <label [for]="'zone-price-' + zone.id">Precio (S/)</label>
+              <input [id]="'zone-price-' + zone.id" [name]="'zonePrice-' + zone.id"
+                     type="number" min="0" step="0.01"
+                     [ngModel]="zone.draftPrice ?? zone.price"
+                     (ngModelChange)="zone.draftPrice = $event" required>
+              <label [for]="'zone-capacity-' + zone.id">Aforo</label>
+              <input [id]="'zone-capacity-' + zone.id" [name]="'zoneCapacity-' + zone.id"
+                     type="number" min="1" [max]="venueZoneCapacity(zone.venueZoneId)"
+                     [ngModel]="zone.draftCapacity ?? zone.capacity"
+                     (ngModelChange)="zone.draftCapacity = $event" required>
+              <button type="submit">Guardar</button>
+              <button class="remove-zone" type="button" (click)="deleteEventZone(selectedEvent, zone)">Quitar</button>
+            </form>
+          </article>
+          <p class="muted" *ngIf="!selectedEvent.zones.length">Aún no hay zonas asignadas a este evento.</p>
+        </div>
+
+        <div class="step-actions">
+          <button class="secondary" type="button" (click)="previousManagementStep()">Volver</button>
+          <span class="muted" *ngIf="selectedEvent && !selectedEvent.zones.length">
+            Asigna al menos una zona antes de revisar y publicar.
+          </span>
+          <button type="button" (click)="continueManagement()"
+                  [disabled]="!selectedEvent || !selectedEvent.zones.length">
+            Revisar evento
+          </button>
+        </div>
+      </section>
+
+      <section class="panel event-management" *ngIf="managementStep === 4">
+        <div class="step-heading">
+          <div>
+            <p class="eyebrow">PASO 4 DE 4</p>
+            <h2>Agenda: próximos eventos</h2>
+            <p class="muted">Revisa los datos y publica los borradores que ya estén configurados.</p>
+          </div>
+        </div>
+        <p class="notice">Solo se publican borradores con al menos una zona y su precio configurado.</p>
+        <article class="agenda-card" *ngFor="let event of events">
+          <div class="agenda-card-heading">
+            <div>
+              <h3>{{ event.title }}</h3>
+              <p>{{ event.startsAt | date:'medium' }} · {{ event.venueName }} · {{ event.city }}</p>
+            </div>
+            <span class="status" [class.published]="event.status === 'PUBLISHED'">
+              {{ event.status === 'PUBLISHED' ? 'Publicado' : 'Borrador' }}
+            </span>
+          </div>
+          <p class="event-description">{{ event.description }}</p>
+          <div class="zone-chips">
+            <span class="zone-chip" *ngFor="let zone of event.zones">
+              <i [style.backgroundColor]="zone.color"></i>
+              {{ zone.name }} · {{ zone.price | currency:'PEN':'symbol':'1.2-2' }} · aforo {{ zone.capacity }}
+            </span>
+            <span class="muted" *ngIf="!event.zones.length">Sin zonas configuradas.</span>
+          </div>
+          <div class="agenda-card-footer">
+            <strong *ngIf="event.zones.length">Aforo total: {{ totalCapacity(event) }}</strong>
+            <span class="muted" *ngIf="!event.zones.length">Agrega al menos una zona para habilitar la publicación.</span>
+            <div class="event-actions">
+              <button class="secondary" type="button" *ngIf="event.status === 'DRAFT'"
+                      (click)="editDraftEvent(event)">Editar zonas</button>
+              <a class="button-link secondary" *ngIf="event.status === 'PUBLISHED'" href="#public-catalog">
+                Ver catálogo
+              </a>
+              <button type="button" *ngIf="event.status === 'DRAFT'" (click)="publishEvent(event)"
+                      [disabled]="!event.zones.length">Publicar evento</button>
+            </div>
+          </div>
+        </article>
+        <p class="muted" *ngIf="!events.length">Aún no hay eventos creados.</p>
+        <p class="muted" *ngIf="events.length && !publicEvents.length">Aún no hay eventos publicados.</p>
+        <div class="step-actions">
+          <button class="secondary" type="button" (click)="previousManagementStep()">Volver a zonas</button>
+        </div>
+      </section>
+    </section>
+
+    <section class="panel public-catalog logged-catalog" id="public-catalog">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">AGENDA</p>
+          <h2>Próximos eventos</h2>
+        </div>
+        <button class="secondary refresh" type="button" (click)="loadPublicEvents()">Actualizar</button>
+      </div>
+      <ng-container *ngTemplateOutlet="eventList; context: { $implicit: publicEvents }"></ng-container>
+    </section>
+
+    <p class="notice" *ngIf="!isManager">
+      La compra de entradas, los pagos y el acceso se implementarán en las siguientes etapas.
+    </p>
+  </section>
+</main>
+
+<ng-template #eventList let-events>
+  <p class="muted" *ngIf="!events.length">Aún no hay eventos publicados.</p>
+  <article class="event-card" *ngFor="let event of events">
+    <div class="event-date">{{ event.startsAt | date:'EEE, d MMM · HH:mm' }}</div>
+    <h3>{{ event.title }}</h3>
+    <p class="event-location">{{ event.venueName }} · {{ event.city }}</p>
+    <p class="event-description">{{ event.description }}</p>
+    <div class="zone-chips">
+      <span class="zone-chip" *ngFor="let zone of event.zones">
+        <i [style.backgroundColor]="zone.color"></i>{{ zone.name }} · {{ zone.price | currency:'PEN':'symbol':'1.2-2' }}
+      </span>
+    </div>
+  </article>
+</ng-template>

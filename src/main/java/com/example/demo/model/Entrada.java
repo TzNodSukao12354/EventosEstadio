@@ -1,5 +1,6 @@
 package com.example.demo.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
@@ -12,10 +13,18 @@ public class Entrada {
 
     private int eventoId;
     private int zonaId;
+    private String fila;
+    private Integer columna;
     private String nombreUsuario;
     private String documentoUsuario;
+    private String usuarioPropietario;
     private String estado;      // VIGENTE, USADA, PERDIDA, REIMPRESA, CANCELADA
     private String tipoEntrega; // FISICA, E-TICKET
+    private Double precioPagado;
+    private String estadoPago;
+    private String correoElectronico;
+    private String celular;
+    private String ticketToken; // UUID no predecible para el QR
 
     public Entrada() {
     }
@@ -55,6 +64,22 @@ public class Entrada {
         this.zonaId = zonaId;
     }
 
+    public String getFila() {
+        return fila;
+    }
+
+    public void setFila(String fila) {
+        this.fila = fila;
+    }
+
+    public Integer getColumna() {
+        return columna;
+    }
+
+    public void setColumna(Integer columna) {
+        this.columna = columna;
+    }
+
     public String getNombreUsuario() {
         return nombreUsuario;
     }
@@ -71,6 +96,15 @@ public class Entrada {
         this.documentoUsuario = documentoUsuario;
     }
 
+    @JsonIgnore
+    public String getUsuarioPropietario() {
+        return usuarioPropietario;
+    }
+
+    public void setUsuarioPropietario(String usuarioPropietario) {
+        this.usuarioPropietario = usuarioPropietario;
+    }
+
     public String getEstado() {
         return estado;
     }
@@ -85,5 +119,45 @@ public class Entrada {
 
     public void setTipoEntrega(String tipoEntrega) {
         this.tipoEntrega = tipoEntrega;
+    }
+
+    public Double getPrecioPagado() {
+        return precioPagado;
+    }
+
+    public void setPrecioPagado(Double precioPagado) {
+        this.precioPagado = precioPagado;
+    }
+
+    public String getEstadoPago() {
+        return estadoPago;
+    }
+
+    public void setEstadoPago(String estadoPago) {
+        this.estadoPago = estadoPago;
+    }
+
+    public String getCorreoElectronico() {
+        return correoElectronico;
+    }
+
+    public void setCorreoElectronico(String correoElectronico) {
+        this.correoElectronico = correoElectronico;
+    }
+
+    public String getTicketToken() {
+        return ticketToken;
+    }
+
+    public void setTicketToken(String ticketToken) {
+        this.ticketToken = ticketToken;
+    }
+
+    public String getCelular() {
+        return celular;
+    }
+
+    public void setCelular(String celular) {
+        this.celular = celular;
     }
 }

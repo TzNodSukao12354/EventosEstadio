@@ -37,3 +37,11 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Secrets ###
+*application-local.properties
+*.zip
+target.zip
+src.zip
+boletos-frontend.zip
+ticketing-v2.zip

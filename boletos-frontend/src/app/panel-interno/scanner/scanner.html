@@ -1,0 +1,127 @@
+<div class="container-fluid py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+
+      <!-- Encabezado -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h4 mb-0">
+          <i class="bi bi-upc-scan me-2"></i>Control de acceso
+        </h2>
+        <div>
+          <button type="button" class="btn btn-outline-primary btn-sm me-2" (click)="alternarCamara()">
+            <i class="bi" [ngClass]="usarCamara ? 'bi-camera-video-off' : 'bi-camera-video'"></i>
+            {{ usarCamara ? 'Desactivar cámara' : 'Usar cámara' }}
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="limpiar()">
+            Limpiar historial
+          </button>
+        </div>
+      </div>
+
+      <!-- Escáner de cámara -->
+      <div *ngIf="usarCamara" class="card shadow-sm mb-4">
+        <div class="card-body text-center">
+          <h3 class="h6 mb-3">Escanea el QR de la entrada</h3>
+          <div id="scanner-region" style="width: 100%; max-width: 500px; margin: 0 auto;"></div>
+          <div class="form-text mt-2">
+            Apunta la cámara al código QR de la entrada. El escaneo se realiza automáticamente.
+          </div>
+        </div>
+      </div>
+
+      <!-- Input del token -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-body">
+          <label for="token" class="form-label fw-bold">Token de la entrada</label>
+          <div class="input-group">
+            <input
+              id="token"
+              type="text"
+              class="form-control form-control-lg"
+              placeholder="Pega o escanea el token QR aquí"
+              [(ngModel)]="token"
+              (keyup.enter)="validar()"
+              [disabled]="cargando || usarCamara"
+              autofocus
+            >
+            <button
+              class="btn btn-primary btn-lg"
+              type="button"
+              (click)="validar()"
+              [disabled]="cargando || !token.trim() || usarCamara"
+            >
+              <span *ngIf="cargando" class="spinner-border spinner-border-sm me-2"></span>
+              {{ cargando ? 'Validando...' : 'Validar' }}
+            </button>
+          </div>
+          <div class="form-text">
+            Ingresa el token UUID que aparece en el QR de la entrada, o usa la cámara para escanearlo automáticamente.
+          </div>
+        </div>
+      </div>
+
+      <!-- Error general -->
+      <div *ngIf="error" class="alert alert-danger" role="alert">
+        {{ error }}
+      </div>
+
+      <!-- Resultado de validación -->
+      <div *ngIf="resultado" class="card shadow-sm mb-4"
+        [ngClass]="{
+          'border-success': resultado.exito === true,
+          'border-warning': resultado.estadoPago === 'SIMULADO',
+          'border-danger': !resultado.exito && resultado.estadoPago !== 'SIMULADO'
+        }">
+        <div class="card-body">
+          <h3 class="h5"
+            [ngClass]="{
+              'text-success': resultado.exito === true,
+              'text-warning': resultado.estadoPago === 'SIMULADO',
+              'text-danger': !resultado.exito && resultado.estadoPago !== 'SIMULADO'
+            }">
+            <span *ngIf="resultado.exito === true">✅</span>
+            <span *ngIf="resultado.estadoPago === 'SIMULADO'">⚠️</span>
+            <span *ngIf="!resultado.exito && resultado.estadoPago !== 'SIMULADO'">❌</span>
+            {{ resultado.mensaje }}
+          </h3>
+          <p class="mb-1" *ngIf="resultado.estado">
+            Estado: <strong>{{ resultado.estado }}</strong>
+          </p>
+          <p class="mb-1" *ngIf="resultado.estadoPago">
+            Pago: <strong>{{ resultado.estadoPago }}</strong>
+          </p>
+          <p class="mb-0" *ngIf="resultado.nombreUsuario">
+            Comprador: <strong>{{ resultado.nombreUsuario }}</strong>
+          </p>
+        </div>
+      </div>
+
+      <!-- Historial de validaciones -->
+      <div *ngIf="historial.length > 0">
+        <h3 class="h6 text-muted mb-3">Historial de validaciones</h3>
+        <div class="list-group">
+          <div *ngFor="let item of historial" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <span class="badge me-2"
+                  [ngClass]="{
+                    'bg-success': item.estado === 'USADA',
+                    'bg-warning text-dark': item.estado === 'VIGENTE' || item.estadoPago === 'SIMULADO',
+                    'bg-danger': item.estado === 'CANCELADA' || item.estado === 'PERDIDA'
+                  }">
+                  {{ item.estado }}
+                </span>
+                <span class="fw-bold">{{ item.mensaje }}</span>
+              </div>
+              <small class="text-muted">{{ item.hora }}</small>
+            </div>
+            <div class="small text-muted mt-1">
+              Token: {{ item.token }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

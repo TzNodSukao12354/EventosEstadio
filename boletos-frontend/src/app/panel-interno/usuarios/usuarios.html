@@ -1,0 +1,134 @@
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar">
+  <div class="sidebar-brand" style="display: flex; align-items: center; gap: 10px;">
+    <img src="images/ticketbecause-logo.webp" alt="TicketBeCause" style="width: 26px; height: 26px; object-fit: contain;">
+    <span>Ticket<span style="color: #FF6B35;">Be</span>Cause</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a class="sidebar-link" routerLink="/admin">
+      <i>📊</i> Dashboard
+    </a>
+    <a class="sidebar-link" routerLink="/admin">
+      <i>🎵</i> Eventos
+    </a>
+    <a class="sidebar-link active" routerLink="/admin/usuarios">
+      <i>👥</i> Usuarios
+    </a>
+    <a class="sidebar-link" routerLink="/admin/personal" *ngIf="authService.isAdmin()">
+      <i>🔧</i> Personal
+    </a>
+    <hr style="border-color: rgba(255,255,255,0.1); margin: 8px 20px;">
+    <a class="sidebar-link" routerLink="/eventos">
+      <i>🏠</i> Ver eventos
+    </a>
+    <a class="sidebar-link" routerLink="/cuenta/seguridad">
+      <i>🔒</i> Seguridad
+    </a>
+    <a class="sidebar-link" routerLink="/login">
+      <i>🚪</i> Cerrar Sesión
+    </a>
+  </nav>
+</aside>
+
+<!-- ===== CONTENIDO PRINCIPAL ===== -->
+<div class="main-content">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <h1 class="topbar-title">Usuarios</h1>
+    <div class="topbar-user">
+      <span class="fw-500">{{ authService.getUsername() }}</span>
+      <div class="topbar-avatar">{{ authService.getUsername()?.charAt(0)?.toUpperCase() }}</div>
+    </div>
+  </div>
+
+  <!-- ===== CONTENIDO ===== -->
+  <div class="p-4">
+    <div *ngIf="error" class="alert alert-danger" role="alert">{{ error }}</div>
+
+    <!-- FILTROS -->
+    <div class="card mb-4" style="border-radius: var(--radius);">
+      <div class="card-body">
+        <div class="row g-3 align-items-center">
+          <div class="col-md-6">
+            <label for="busqueda" class="form-label">Buscar usuario</label>
+            <input 
+              type="text" 
+              id="busqueda" 
+              class="form-control" 
+              placeholder="Nombre o email..."
+              [(ngModel)]="filtroBusqueda"
+            >
+          </div>
+          <div class="col-md-3">
+            <label for="filtroRol" class="form-label">Filtrar por rol</label>
+            <select id="filtroRol" class="form-select" [(ngModel)]="filtroRol">
+              <option value="TODOS">Todos los roles</option>
+              <option value="ADMIN">Administrador</option>
+              <option value="ORGANIZADOR">Organizador</option>
+              <option value="GESTOR_ESTADIO">Gestor de Estadio</option>
+              <option value="CONTROL_ACCESO">Control de Acceso</option>
+              <option value="USER">Usuario</option>
+            </select>
+          </div>
+          <div class="col-md-3 text-end d-flex align-items-end">
+            <div class="text-muted">
+              <strong>{{ usuariosFiltrados.length }}</strong> de {{ usuarios.length }} usuarios
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LISTA DE USUARIOS -->
+    <div class="card" style="border-radius: var(--radius);">
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th style="width: 60px;"></th>
+                <th>Usuario</th>
+                <th>Email</th>
+                <th>Rol</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let usuario of usuariosFiltrados">
+                <td>
+                  <img 
+                    [src]="getAvatarUrl(usuario.fotoUrl, usuario.username)"
+                    [alt]="usuario.username"
+                    class="user-avatar"
+                  >
+                </td>
+                <td>
+                  <div class="fw-bold">{{ usuario.username }}</div>
+                  <div class="text-muted small">ID: {{ usuario.id }}</div>
+                </td>
+                <td>
+                  <span *ngIf="usuario.email">{{ usuario.email }}</span>
+                  <span *ngIf="!usuario.email" class="text-muted">Sin email</span>
+                </td>
+                <td>
+                  <span class="badge" [ngClass]="getRolBadgeClass(usuario.rol)">
+                    {{ getRolLabel(usuario.rol) }}
+                  </span>
+                </td>
+                <td>
+                  <span *ngIf="usuario.enabled" class="badge bg-success">Activo</span>
+                  <span *ngIf="!usuario.enabled" class="badge bg-danger">Desactivado</span>
+                </td>
+              </tr>
+              <tr *ngIf="usuariosFiltrados.length === 0">
+                <td colspan="5" class="text-center text-muted py-4">
+                  No se encontraron usuarios con los filtros aplicados
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

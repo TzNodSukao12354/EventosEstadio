@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.ArrayList;
 
 @Service
 public class EventoService {
@@ -20,6 +21,24 @@ public class EventoService {
 
     public List<Evento> todos() {
         return eventoRepository.findAll();
+    }
+
+    public List<Evento> todosPorEstadios(List<Integer> estadioIds) {
+        if (estadioIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return eventoRepository.findByEstadioIdIn(estadioIds);
+    }
+
+    public List<Evento> todosPorOrganizador(Long organizadorId) {
+        return eventoRepository.findByOrganizadorId(organizadorId);
+    }
+
+    public List<Evento> publicos() {
+        return eventoRepository.findByEstadoPublicacionOrEstadoPublicacionIsNull("PUBLICADO").stream()
+                .filter(evento -> "PUBLICADO".equals(evento.getEstadoPublicacion())
+                        || evento.getOrganizadorId() == null)
+                .toList();
     }
 
     public Evento obtener(int id) {
@@ -57,6 +76,13 @@ public class EventoService {
 
             eventoRepository.save(evento);
         }
+    }
+
+    public void publicar(int id) {
+        Evento evento = eventoRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("El evento no existe"));
+        evento.setEstadoPublicacion("PUBLICADO");
+        eventoRepository.save(evento);
     }
 
     public void eliminar(int id) {

@@ -1,0 +1,89 @@
+<main class="admin-auth">
+  <!-- Fondo cinematográfico de concierto con iluminación ambiental de estadio -->
+  <div class="admin-auth__bg" aria-hidden="true">
+    <div class="admin-auth__stage-photo"></div>
+    <div class="admin-auth__glow-blue"></div>
+    <div class="admin-auth__glow-orange"></div>
+  </div>
+
+  <div class="admin-auth__container">
+    <!-- Logo superior de la plataforma -->
+    <header class="admin-auth__brand">
+      <img src="/images/ticket-logo.png" alt="TicketBeCause" class="brand__logo" />
+      <span class="brand__name">Ticket<span class="brand__accent">Be</span>Cause</span>
+      <span class="brand__badge">PANEL INTERNO</span>
+    </header>
+
+    <!-- La Card exacta que te gustó -->
+    <div class="auth-card">
+      <header class="auth-card__header">
+        <h1 class="auth-card__title">¡Bienvenido!</h1>
+        <p class="auth-card__subtitle">Inicia sesión para continuar</p>
+      </header>
+
+      <!-- Mensaje de error -->
+      <div *ngIf="error" class="form-status" role="alert">
+        {{ error }}
+      </div>
+
+      <form (ngSubmit)="iniciarSesion()" novalidate>
+        <div class="field">
+          <label class="field__label" for="username">Correo electrónico</label>
+          <div class="field__control">
+            <span class="field__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3.5 6.5 8.5 6.5 8.5-6.5" />
+              </svg>
+            </span>
+            <input id="username" class="field__input" type="email" autocomplete="email"
+                   placeholder="ejemplo@correo.com"
+                   [(ngModel)]="username" name="username" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="password">Contraseña</label>
+          <div class="field__control">
+            <span class="field__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
+                <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+                <path d="M12 14.5v2.5" />
+              </svg>
+            </span>
+            <input id="password" class="field__input" [type]="showPassword ? 'text' : 'password'"
+                   autocomplete="current-password" placeholder="•••••••••"
+                   [(ngModel)]="password" name="password" required />
+            <button type="button" class="field__toggle" (click)="togglePassword()"
+                    [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+              <svg *ngIf="showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.6 5.6A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.7 3.4" />
+                <path d="M6.6 6.6C3.9 8.3 2.5 12 2.5 12S6 18.5 12 18.5a9.4 9.4 0 0 0 5.4-1.6" />
+                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                <path d="m3 3 18 18" />
+              </svg>
+              <svg *ngIf="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="forgot">
+          <a class="link" href="#">¿Olvidaste tu contraseña?</a>
+        </div>
+
+        <button class="btn-primary" type="submit" [disabled]="cargando">
+          {{ cargando ? 'Ingresando…' : 'Iniciar sesión' }}
+        </button>
+      </form>
+    </div>
+
+    <!-- Pie institucional -->
+    <footer class="admin-auth__footer">
+      <p>TicketBeCause · Sistema de Gestión y Emisión de Entradas</p>
+    </footer>
+  </div>
+</main>

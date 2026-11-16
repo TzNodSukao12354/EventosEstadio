@@ -20,6 +20,11 @@ public class Evento {
     private String fecha; // formato: 2026-07-19
     private String hora;  // formato: 15:00:00
     private String fase;  // grupos, final, unico, etc.
+    private Long organizadorId;
+    private String estadoPublicacion = "PUBLICADO";
+
+    @jakarta.persistence.Column(columnDefinition = "LONGTEXT")
+    private String imagenUrl; // Banner del evento, subido por el Admin
 
     // Constructor vacío (obligatorio para JPA)
     public Evento() {
@@ -71,4 +76,13 @@ public class Evento {
 
     public String getFase() { return fase; }
     public void setFase(String fase) { this.fase = fase; }
+
+    public Long getOrganizadorId() { return organizadorId; }
+    public void setOrganizadorId(Long organizadorId) { this.organizadorId = organizadorId; }
+
+    public String getEstadoPublicacion() { return estadoPublicacion; }
+    public void setEstadoPublicacion(String estadoPublicacion) { this.estadoPublicacion = estadoPublicacion; }
+
+    public String getImagenUrl() { return imagenUrl; }
+    public void setImagenUrl(String imagenUrl) { this.imagenUrl = imagenUrl; }
 }

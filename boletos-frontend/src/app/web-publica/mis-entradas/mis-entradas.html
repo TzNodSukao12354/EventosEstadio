@@ -1,0 +1,99 @@
+<div class="me-page">
+
+  <!-- NAVBAR TicketBeCause (igual que lista-eventos) -->
+  <header class="tbk-navbar">
+    <div class="tbk-navbar__inner">
+      <a routerLink="/eventos" class="tbk-navbar__brand" title="TicketBeCause - Inicio">
+        <img src="images/ticketbecause-logo.webp" alt="TicketBeCause" width="34" height="34" />
+        <span class="tbk-navbar__name">Ticket<span class="tbk-brand-orange">Be</span>Cause</span>
+      </a>
+
+      <nav class="tbk-navbar__actions">
+        <a routerLink="/eventos" class="tbk-navbar__link">Inicio</a>
+        <a routerLink="/mis-entradas" class="tbk-navbar__link tbk-navbar__link--active">Mis Entradas</a>
+
+        @if (authService.isUsuarioPublico()) {
+          <div class="tbk-user-badge" style="cursor:default">
+            @if (authService.getUsuarioPublico()?.foto_url) {
+              <img
+                [src]="authService.getUsuarioPublico()?.foto_url"
+                [alt]="authService.getUsuarioPublico()?.nombre"
+                class="tbk-user-badge__avatar"
+                referrerpolicy="no-referrer"
+              />
+            } @else {
+              <div class="tbk-user-badge__avatar-fallback">
+                {{ (authService.getUsuarioPublico()?.nombre || 'U').charAt(0).toUpperCase() }}
+              </div>
+            }
+            <span class="tbk-user-badge__name">{{ (authService.getUsuarioPublico()?.nombre || '').split(' ')[0] }}</span>
+          </div>
+          <button class="tbk-btn-nav tbk-btn-nav--ghost" (click)="cerrarSesion()">Cerrar Sesión</button>
+        } @else {
+          <a routerLink="/login-usuario" class="tbk-btn-nav tbk-btn-nav--ghost">Iniciar Sesión</a>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="me-main">
+    <h2 class="me-title">Mis Entradas</h2>
+
+    <!-- Cargando -->
+    @if (cargando) {
+      <div class="me-state">
+        <div class="me-spinner"></div>
+        <p>Cargando tus entradas...</p>
+      </div>
+    }
+
+    <!-- Error / mensaje -->
+    @if (!cargando && mensaje) {
+      <div class="me-alert">{{ mensaje }}</div>
+    }
+
+    <!-- Lista de entradas -->
+    @if (!cargando && entradas.length > 0) {
+      <div class="me-grid">
+        @for (entrada of entradas; track entrada.id) {
+          <div class="me-card">
+            <div class="me-card__header">
+              <h3 class="me-card__title">{{ entrada.nombreEvento }}</h3>
+              <span class="me-badge me-badge--{{ entrada.estado?.toLowerCase() }}">{{ entrada.estado }}</span>
+            </div>
+
+            <div class="me-card__body">
+              <p><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> {{ entrada.fechaEvento }} | {{ entrada.horaEvento }}</p>
+              <p><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> {{ entrada.nombreEstadio }}</p>
+              <p><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Zona: {{ entrada.nombreZona }}</p>
+              @if (entrada.fila && entrada.columna) {
+                <p>Asiento: <strong>{{ entrada.fila }}{{ entrada.columna }}</strong></p>
+              }
+              @if (entrada.estadoPago === 'SIMULADO') {
+                <span class="me-badge me-badge--warning">Pago simulado · sin cobro real</span>
+              }
+              <p class="me-card__id">ID #{{ entrada.id }}</p>
+            </div>
+
+            @if (entrada.estado === 'VIGENTE') {
+              <div class="me-card__actions">
+                <button class="me-btn me-btn--danger" (click)="reportarPerdida(entrada.id)">Reportar Pérdida</button>
+                <button class="me-btn me-btn--outline" (click)="cancelarEntrada(entrada.id)">Cancelar</button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Sin entradas -->
+    @if (!cargando && entradas.length === 0 && !mensaje) {
+      <div class="me-state">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#FF6B35" stroke-width="1.5"><path d="M2 9V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4"/><path d="M2 13v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6"/><path d="M12 12v.01"/></svg>
+        <p>No tienes entradas compradas aún.</p>
+        <a routerLink="/eventos" class="me-btn me-btn--primary">Ver Eventos Disponibles</a>
+      </div>
+    }
+  </main>
+</div>
