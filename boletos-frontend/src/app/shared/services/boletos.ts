@@ -126,6 +126,11 @@ export class BoletosService {
     return this.http.post(`${this.apiUrl}/entradas`, entrada, { responseType: 'text' });
   }
 
+  // Comprar múltiples asientos/entradas en un solo pago (lote)
+  comprarEntradasLote(payload: any): Observable<string> {
+    return this.http.post(`${this.apiUrl}/entradas/lote`, payload, { responseType: 'text' });
+  }
+
   // Obtener entradas del usuario
   obtenerEntradas(): Observable<any> {
     return this.http.get(`${this.apiUrl}/entradas`);

@@ -21,6 +21,51 @@ public interface PaymentGateway {
     PaymentResult processPayment(Double monto, String descripcion, String referencia);
 
     /**
+     * Procesa un pago usando un objeto de solicitud completo (soporta token de pago como Yape).
+     */
+    default PaymentResult processPayment(PaymentRequest request) {
+        return processPayment(request.getMonto(), request.getDescripcion(), request.getReferencia());
+    }
+
+    /**
+     * Solicitud estructurada de pago para pasarelas reales (Yape/Culqi, etc.).
+     */
+    class PaymentRequest {
+        private Double monto;
+        private String descripcion;
+        private String referencia;
+        private String tokenPago;
+        private String correo;
+        private String celular;
+
+        public PaymentRequest() {
+        }
+
+        public PaymentRequest(Double monto, String descripcion, String referencia,
+                              String tokenPago, String correo, String celular) {
+            this.monto = monto;
+            this.descripcion = descripcion;
+            this.referencia = referencia;
+            this.tokenPago = tokenPago;
+            this.correo = correo;
+            this.celular = celular;
+        }
+
+        public Double getMonto() { return monto; }
+        public void setMonto(Double monto) { this.monto = monto; }
+        public String getDescripcion() { return descripcion; }
+        public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+        public String getReferencia() { return referencia; }
+        public void setReferencia(String referencia) { this.referencia = referencia; }
+        public String getTokenPago() { return tokenPago; }
+        public void setTokenPago(String tokenPago) { this.tokenPago = tokenPago; }
+        public String getCorreo() { return correo; }
+        public void setCorreo(String correo) { this.correo = correo; }
+        public String getCelular() { return celular; }
+        public void setCelular(String celular) { this.celular = celular; }
+    }
+
+    /**
      * Verifica el estado de un pago previamente procesado.
      *
      * @param transactionId identificador de la transacción devuelto por processPayment

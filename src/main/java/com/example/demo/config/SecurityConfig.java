@@ -43,30 +43,31 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/asientos/**").permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/entradas/*/validar-ingreso")
-                        .hasRole("ADMIN")
+                        .hasAnyRole("ADMIN", "CONTROL_ACCESO")
                         .requestMatchers(HttpMethod.PUT, "/entradas/*/marcar-usada")
-                        .hasRole("ADMIN")
+                        .hasAnyRole("ADMIN", "CONTROL_ACCESO")
                         .requestMatchers(HttpMethod.POST, "/api/validar-ticket/**")
-                        .hasRole("ADMIN")
+                        .hasAnyRole("ADMIN", "CONTROL_ACCESO")
                         .requestMatchers(HttpMethod.GET, "/entradas/*/qr")
                         .hasAnyRole("ADMIN", "USER")
                         .requestMatchers(HttpMethod.POST, "/entradas").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/entradas/lote").permitAll()
 
                         .requestMatchers(HttpMethod.POST, "/api/asientos/reservar").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/asientos/liberar").hasRole("ADMIN")
 
-                        // Los cambios de recintos completos siguen siendo globales.
-                        .requestMatchers(HttpMethod.POST, "/estadios/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/estadios/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/estadios/**").hasRole("ADMIN")
+                        // Los cambios de recintos completos y eventos permiten personal autorizado.
+                        .requestMatchers(HttpMethod.POST, "/estadios/**").hasAnyRole("ADMIN", "GESTOR_ESTADIO", "ORGANIZADOR")
+                        .requestMatchers(HttpMethod.PUT, "/estadios/**").hasAnyRole("ADMIN", "GESTOR_ESTADIO", "ORGANIZADOR")
+                        .requestMatchers(HttpMethod.DELETE, "/estadios/**").hasAnyRole("ADMIN", "GESTOR_ESTADIO")
 
-                        .requestMatchers(HttpMethod.POST, "/eventos/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/eventos/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/eventos/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/eventos/**").hasAnyRole("ADMIN", "GESTOR_ESTADIO", "ORGANIZADOR")
+                        .requestMatchers(HttpMethod.PUT, "/eventos/**").hasAnyRole("ADMIN", "GESTOR_ESTADIO", "ORGANIZADOR")
+                        .requestMatchers(HttpMethod.DELETE, "/eventos/**").hasAnyRole("ADMIN", "GESTOR_ESTADIO", "ORGANIZADOR")
 
-                        .requestMatchers(HttpMethod.POST, "/zonas/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/zonas/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/zonas/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/zonas/**").hasAnyRole("ADMIN", "GESTOR_ESTADIO", "ORGANIZADOR")
+                        .requestMatchers(HttpMethod.PUT, "/zonas/**").hasAnyRole("ADMIN", "GESTOR_ESTADIO", "ORGANIZADOR")
+                        .requestMatchers(HttpMethod.DELETE, "/zonas/**").hasAnyRole("ADMIN", "GESTOR_ESTADIO", "ORGANIZADOR")
 
                         // Cualquier otra petición requiere estar autenticado
                         .anyRequest().authenticated()

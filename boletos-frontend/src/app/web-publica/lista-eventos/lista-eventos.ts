@@ -242,6 +242,9 @@ export class ListaEventosComponent implements OnInit, OnDestroy {
           return fA.localeCompare(fB);
         });
 
+        // Mostrar únicamente eventos vigentes también en "Eventos destacados"
+        this.eventos = eventosVigentes;
+
         // 3. Tomar estrictamente los 10 primeros más cercanos
         // Si vencen eventos, los siguientes en cola entrarán automáticamente aquí
         this.bannersCarrusel = eventosVigentes.slice(0, 10);

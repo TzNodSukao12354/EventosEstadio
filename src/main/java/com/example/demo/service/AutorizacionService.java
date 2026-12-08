@@ -58,21 +58,47 @@ public class AutorizacionService {
         if (esAdministrador(authentication)) {
             return;
         }
-        throw new AccessDeniedException("Solo el administrador puede gestionar estadios");
+        if (tieneRol(authentication, RolUsuario.GESTOR_ESTADIO) || tieneRol(authentication, RolUsuario.ORGANIZADOR)) {
+            Long uid = usuarioId(authentication);
+            if (asignacionEstadioRepository.existsByUsuario_IdAndEstadio_Id(uid, estadioId)) {
+                return;
+            }
+        }
+        throw new AccessDeniedException("No tienes permiso para gestionar este estadio");
     }
 
     public void exigirGestionEvento(Authentication authentication, int eventoId) {
         if (esAdministrador(authentication)) {
             return;
         }
-        throw new AccessDeniedException("Solo el administrador puede gestionar eventos");
+        if (tieneRol(authentication, RolUsuario.ORGANIZADOR) || tieneRol(authentication, RolUsuario.GESTOR_ESTADIO)) {
+            Long uid = usuarioId(authentication);
+            if (asignacionEventoRepository.existsByUsuario_IdAndEvento_Id(uid, eventoId)) {
+                return;
+            }
+            Evento evento = eventoRepository.findById(eventoId).orElse(null);
+            if (evento != null && asignacionEstadioRepository.existsByUsuario_IdAndEstadio_Id(uid, evento.getEstadioId())) {
+                return;
+            }
+        }
+        throw new AccessDeniedException("No tienes permiso para gestionar este evento");
     }
 
     public void exigirValidacionEvento(Authentication authentication, int eventoId) {
         if (esAdministrador(authentication)) {
             return;
         }
-        throw new AccessDeniedException("Solo el administrador puede validar eventos");
+        if (tieneRol(authentication, RolUsuario.CONTROL_ACCESO)) {
+            Long uid = usuarioId(authentication);
+            if (asignacionEventoRepository.existsByUsuario_IdAndEvento_Id(uid, eventoId)) {
+                return;
+            }
+            Evento evento = eventoRepository.findById(eventoId).orElse(null);
+            if (evento != null && asignacionEstadioRepository.existsByUsuario_IdAndEstadio_Id(uid, evento.getEstadioId())) {
+                return;
+            }
+        }
+        throw new AccessDeniedException("No tienes permiso para validar entradas de este evento");
     }
 
     private Long usuarioId(Authentication authentication) {

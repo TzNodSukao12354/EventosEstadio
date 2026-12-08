@@ -25,6 +25,8 @@ public class Entrada {
     private String correoElectronico;
     private String celular;
     private String ticketToken; // UUID no predecible para el QR
+    private String transaccionId; // ID de la pasarela (Yape/Culqi o SIM-...)
+    private String compraId;      // UUID compartido por entradas de una misma compra en lote
 
     public Entrada() {
     }
@@ -159,5 +161,21 @@ public class Entrada {
 
     public void setCelular(String celular) {
         this.celular = celular;
+    }
+
+    public String getTransaccionId() {
+        return transaccionId;
+    }
+
+    public void setTransaccionId(String transaccionId) {
+        this.transaccionId = transaccionId;
+    }
+
+    public String getCompraId() {
+        return compraId;
+    }
+
+    public void setCompraId(String compraId) {
+        this.compraId = compraId;
     }
 }

@@ -9,12 +9,14 @@
       <div class="alert alert-success mb-3" role="status">
         <h3 class="h5">¡Listo, {{ nombreUsuario }}!</h3>
         <p class="mb-1">
-          Tu entrada para <strong>{{ evento.nombreEvento }}</strong>
-          <span *ngIf="asientoSeleccionado">con asiento <strong>{{ asientoSeleccionado.fila }}{{ asientoSeleccionado.columna }}</strong></span>
-          <span *ngIf="!asientoSeleccionado">en la zona <strong>{{ zonaSeleccionada?.nombre }}</strong></span>
-          quedó registrada como compra de prueba.
+          Se {{ cantidadEntradas === 1 ? 'registró tu entrada' : 'registraron tus ' + cantidadEntradas + ' entradas' }} para <strong>{{ evento.nombreEvento }}</strong>
+          <span *ngIf="asientosSeleccionados.length > 0">
+            (Asientos:
+            <strong *ngFor="let a of asientosSeleccionados; let last = last">{{ a.zonaNombre }} {{ a.fila }}{{ a.columna }}<span *ngIf="!last">, </span></strong>)
+          </span>
+          <span *ngIf="asientosSeleccionados.length === 0">en la zona <strong>{{ zonaSeleccionada?.nombre }}</strong></span>.
         </p>
-        <p class="small mb-1">Pago simulado: no se realizó ningún cobro.</p>
+        <p class="small mb-1">Pago con Yape confirmado por <strong>S/ {{ totalAcumulado | number:'1.2-2' }}</strong>.</p>
         <p class="mb-0">Puedes revisar el detalle en la sección “Mis Entradas”.</p>
       </div>
       <button type="button" class="btn btn-success w-100" (click)="cerrar()">Ir a mis entradas</button>
@@ -29,8 +31,8 @@
 
       <ol class="pasos-compra mb-4" aria-label="Pasos para comprar">
         <li [class.paso-activo]="paso === 1" [class.paso-completo]="paso > 1">1. Zona</li>
-        <li [class.paso-activo]="paso === 2" [class.paso-completo]="paso > 2">2. Tus datos</li>
-        <li [class.paso-activo]="paso === 3">3. Confirmar</li>
+        <li [class.paso-activo]="paso === 2" [class.paso-completo]="paso > 2">2. Tickets y datos</li>
+        <li [class.paso-activo]="paso === 3">3. Pagar</li>
       </ol>
 
       <!-- Mensajes -->
@@ -98,22 +100,53 @@
             </div>
           </div>
 
+        </section>
+
+        <section *ngIf="paso === 2" aria-labelledby="paso-datos">
+          <h3 id="paso-datos" class="h5">Zona elegida: {{ zonaSeleccionada?.nombre }}</h3>
+          <p class="text-muted mb-3">Indica cuántos tickets quieres para esta zona, elige tus asientos y completa tus datos.</p>
+
+          <!-- Cantidad de tickets para esta zona -->
+          <div class="card border-primary bg-light mb-3">
+            <div class="card-body py-2 px-3">
+              <div class="row align-items-center g-2">
+                <div class="col-md-6">
+                  <label for="cantidadGeneral" class="form-label fw-bold mb-1">¿Cuántos tickets quieres en {{ zonaSeleccionada?.nombre }}?</label>
+                  <select id="cantidadGeneral" class="form-select" [(ngModel)]="cantidadGeneral" name="cantidadGeneral" [disabled]="asientosSeleccionados.length > 0">
+                    <option *ngFor="let n of [1,2,3,4,5,6,8,10]" [ngValue]="n">{{ n }} {{ n === 1 ? 'ticket' : 'tickets' }} · S/ {{ ((zonaSeleccionada?.precio || 0) * n) | number:'1.2-2' }}</option>
+                  </select>
+                </div>
+                <div class="col-md-6 text-md-end">
+                  <div class="small text-muted">Total acumulado</div>
+                  <div class="h4 mb-0 text-success fw-bold">S/ {{ totalAcumulado | number:'1.2-2' }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <app-mapa-asientos
             *ngIf="!cargandoZonas && zonaSeleccionada?.requiereAsiento"
             [eventoId]="evento.id"
             [zonaId]="zonaId"
+            [asientosSeleccionados]="asientosSeleccionados"
             (asientoSeleccionado)="onAsientoSeleccionado($event)"
+            (asientoToggled)="onAsientoToggled($event)"
           ></app-mapa-asientos>
 
-          <div *ngIf="asientoSeleccionado" class="alert alert-success mt-3 mb-0" role="status">
-            Elegiste el asiento <strong>{{ asientoSeleccionado.fila }}{{ asientoSeleccionado.columna }}</strong>
-            por <strong>S/{{ asientoSeleccionado.precio }}</strong>.
+          <div *ngIf="asientosSeleccionados.length > 0" class="card border-success mt-3 mb-3">
+            <div class="card-body py-2 px-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>Asientos seleccionados ({{ asientosSeleccionados.length }})</strong>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="limpiarAsientos()">Limpiar todo</button>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <span *ngFor="let item of asientosSeleccionados; let i = index" class="badge bg-primary d-inline-flex align-items-center gap-2 py-2 px-2">
+                  {{ item.zonaNombre }} · {{ item.fila }}{{ item.columna }} (S/{{ item.precio | number:'1.2-2' }})
+                  <button type="button" class="btn-close btn-close-white" style="font-size: 0.6rem;" aria-label="Quitar asiento" (click)="quitarAsiento(i)"></button>
+                </span>
+              </div>
+            </div>
           </div>
-        </section>
-
-        <section *ngIf="paso === 2" aria-labelledby="paso-datos">
-          <h3 id="paso-datos" class="h5">¿A nombre de quién será la entrada?</h3>
-          <p class="text-muted">Usaremos estos datos para identificar tu entrada.</p>
           <div class="mb-3">
             <label for="nombreUsuario" class="form-label fw-bold">Nombre completo</label>
             <input id="nombreUsuario" type="text" class="form-control" placeholder="Ej.: Ana Pérez"
@@ -136,45 +169,77 @@
               [(ngModel)]="celular" name="celular" autocomplete="tel" required maxlength="9">
             <div class="form-text">Celular peruano de 9 dígitos (ej.: 987654321).</div>
           </div>
-          <div class="mb-3">
-            <label for="tipoEntrega" class="form-label fw-bold">¿Cómo quieres recibirla?</label>
-            <select id="tipoEntrega" class="form-select" [(ngModel)]="tipoEntrega" name="tipoEntrega">
-              <option value="E-TICKET">Digital (E-Ticket)</option>
-              <option value="FISICA">Retiro en taquilla</option>
-            </select>
-          </div>
         </section>
 
         <section *ngIf="paso === 3" aria-labelledby="paso-confirmar">
-          <h3 id="paso-confirmar" class="h5">Revisa antes de confirmar</h3>
+          <h3 id="paso-confirmar" class="h5">Revisa y paga con Yape</h3>
           <dl class="resumen-compra">
             <dt>Evento</dt><dd>{{ evento.nombreEvento }}</dd>
             <dt>Fecha y hora</dt><dd>{{ evento.fecha }} · {{ evento.hora }}</dd>
-            <dt>Zona</dt><dd>{{ zonaSeleccionada?.nombre }}</dd>
-            <dt>Asiento</dt><dd>{{ asientoSeleccionado ? asientoSeleccionado.fila + asientoSeleccionado.columna : 'Sin asiento numerado' }}</dd>
+            <dt>Cantidad</dt><dd>{{ cantidadEntradas }} {{ cantidadEntradas === 1 ? 'entrada' : 'entradas' }}</dd>
+            <dt>Detalle</dt>
+            <dd>
+              <span *ngIf="asientosSeleccionados.length > 0">
+                <span *ngFor="let a of asientosSeleccionados; let last = last">{{ a.zonaNombre }} {{ a.fila }}{{ a.columna }} (S/{{ a.precio | number:'1.2-2' }})<span *ngIf="!last">, </span></span>
+              </span>
+              <span *ngIf="asientosSeleccionados.length === 0">{{ zonaSeleccionada?.nombre }} · Sin asiento numerado</span>
+            </dd>
             <dt>Entrada para</dt><dd>{{ nombreUsuario }} · Documento {{ documentoUsuario }}</dd>
             <dt>Correo</dt><dd>{{ correoElectronico }}</dd>
-            <dt>Celular</dt><dd>{{ celular }}</dd>
             <dt>Entrega</dt><dd>{{ tipoEntrega === 'E-TICKET' ? 'Digital (E-Ticket)' : 'Retiro en taquilla' }}</dd>
-            <dt>Total</dt><dd><strong>S/{{ precioSeleccionado | number:'1.2-2' }}</strong></dd>
+            <dt>Total acumulado</dt><dd><strong class="text-success">S/{{ totalAcumulado | number:'1.2-2' }}</strong></dd>
           </dl>
-          <div class="alert alert-warning small">
-            Esta es una simulación de desarrollo: no ingreses datos de tarjeta y no se realizará ningún cobro.
-            La entrada quedará marcada como pago simulado.
+
+          <div class="mb-3">
+            <label class="form-label fw-bold">Método de pago</label>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn" [class.btn-primary]="metodoPago === 'YAPE'" [class.btn-outline-primary]="metodoPago !== 'YAPE'" [disabled]="superaLimiteYape" (click)="metodoPago = 'YAPE'">
+                📱 Yape (hasta S/ 500)
+              </button>
+              <button type="button" class="btn" [class.btn-secondary]="metodoPago === 'SIMULADO'" [class.btn-outline-secondary]="metodoPago !== 'SIMULADO'" (click)="metodoPago = 'SIMULADO'">
+                💳 Pago de prueba (sin límite)
+              </button>
+            </div>
+          </div>
+
+          <div *ngIf="superaLimiteYape" class="alert alert-info small">
+            Como el total (<strong>S/ {{ totalAcumulado | number:'1.2-2' }}</strong>) supera el tope de S/ 500.00 de Yape, se seleccionó <strong>Pago de prueba</strong> automáticamente.
+          </div>
+
+          <div *ngIf="metodoPago === 'YAPE'" class="card border-0 bg-light p-3 mb-3">
+            <h4 class="h6 mb-2" style="color: #742384;">📱 Pago con Yape (Código único de aprobación)</h4>
+            <p class="small text-muted mb-3">Abre tu app <strong>Yape</strong> → Menú → <strong>Código de aprobación</strong> (o usa cualquier código de 6 dígitos en modo prueba).</p>
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label for="celularYape" class="form-label fw-bold small">Celular Yape</label>
+                <input id="celularYape" type="tel" class="form-control" placeholder="987654321"
+                  [(ngModel)]="celularYape" name="celularYape" maxlength="9" required>
+              </div>
+              <div class="col-md-6">
+                <label for="codigoYape" class="form-label fw-bold small">Código único (6 dígitos)</label>
+                <input id="codigoYape" type="text" class="form-control" placeholder="Ej.: 482915"
+                  [(ngModel)]="codigoYape" name="codigoYape" maxlength="6" required>
+              </div>
+            </div>
           </div>
         </section>
 
         <div class="d-flex flex-wrap justify-content-between gap-2 mt-4">
-          <button type="button" class="btn btn-outline-secondary" (click)="paso === 1 ? cerrar() : volver()">
-            {{ paso === 1 ? 'Salir' : 'Atrás' }}
-          </button>
+          <div class="d-flex gap-2">
+            <button *ngIf="paso > 1" type="button" class="btn btn-outline-secondary" (click)="volver()">
+              Atrás
+            </button>
+            <button type="button" class="btn btn-outline-danger" (click)="cerrar()">
+              Salir
+            </button>
+          </div>
           <button *ngIf="paso < 3" type="submit" class="btn btn-primary"
-            [disabled]="cargandoZonas || !!errorZonas || (paso === 1 && (!zonaSeleccionada || (zonaSeleccionada.requiereAsiento && !asientoSeleccionado)))">
+            [disabled]="cargandoZonas || !!errorZonas || (paso === 1 && !zonaSeleccionada) || (paso === 2 && zonaSeleccionada?.requiereAsiento && asientosSeleccionados.length === 0)">
             Continuar
           </button>
           <button *ngIf="paso === 3" type="submit" class="btn btn-success fw-bold" [disabled]="cargando">
             <span *ngIf="cargando" class="spinner-border spinner-border-sm me-2"></span>
-            {{ cargando ? 'Registrando compra de prueba...' : 'Simular compra (sin cobro)' }}
+            {{ cargando ? 'Procesando pago...' : (metodoPago === 'YAPE' ? 'Pagar S/ ' + (totalAcumulado | number:'1.2-2') + ' con Yape' : 'Confirmar pago de prueba (S/ ' + (totalAcumulado | number:'1.2-2') + ')') }}
           </button>
         </div>
       </form>

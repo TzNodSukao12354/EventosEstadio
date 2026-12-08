@@ -41,12 +41,96 @@ public class EntradaController {
     // Endpoint para comprar (crear) una entrada -> valida aforo disponible
     // Accesible para invitados (guest checkout) - no requiere login
     @PostMapping("/entradas")
-    public ResponseEntity<String> comprarEntrada(@RequestBody Entrada entrada,
+    public ResponseEntity<String> comprarEntrada(@RequestBody ComprarEntradaRequest request,
                                                  Authentication authentication) {
+        String errorValidacion = validarRequestCompra(request);
+        if (errorValidacion != null) {
+            return ResponseEntity.badRequest().body(errorValidacion);
+        }
+
+        Entrada entrada = new Entrada();
+        entrada.setId(0);
+        entrada.setEventoId(request.getEventoId());
+        entrada.setZonaId(request.getZonaId());
+        entrada.setFila(request.getFila() != null ? request.getFila().trim() : null);
+        entrada.setColumna(request.getColumna());
+        entrada.setNombreUsuario(request.getNombreUsuario().trim());
+        entrada.setDocumentoUsuario(request.getDocumentoUsuario().trim());
+        entrada.setCorreoElectronico(request.getCorreoElectronico().trim());
+        entrada.setCelular(request.getCelular().trim());
+        entrada.setTipoEntrega(request.getTipoEntrega() != null && !request.getTipoEntrega().isBlank()
+                ? request.getTipoEntrega().trim().toUpperCase() : "E-TICKET");
+
         String usuario = (authentication != null && authentication.isAuthenticated() && !"anonymousUser".equals(authentication.getName()))
                 ? authentication.getName()
-                : (entrada.getCorreoElectronico() != null && !entrada.getCorreoElectronico().isBlank() ? entrada.getCorreoElectronico() : "Invitado");
-        return responder(entradaService.comprarEntrada(entrada, usuario));
+                : request.getCorreoElectronico().trim();
+        return responder(entradaService.comprarEntrada(entrada, usuario, request.getTokenPago()));
+    }
+
+    // Endpoint para comprar múltiples asientos/entradas en una sola operación (lote)
+    @PostMapping("/entradas/lote")
+    public ResponseEntity<String> comprarEntradasLote(@RequestBody ComprarLoteRequest request,
+                                                      Authentication authentication) {
+        String errorValidacion = validarDatosComprador(
+                request != null ? request.getEventoId() : 0,
+                request != null ? request.getNombreUsuario() : null,
+                request != null ? request.getDocumentoUsuario() : null,
+                request != null ? request.getCorreoElectronico() : null,
+                request != null ? request.getCelular() : null,
+                request != null ? request.getTipoEntrega() : null
+        );
+        if (errorValidacion != null) {
+            return ResponseEntity.badRequest().body(errorValidacion);
+        }
+
+        String usuario = (authentication != null && authentication.isAuthenticated() && !"anonymousUser".equals(authentication.getName()))
+                ? authentication.getName()
+                : request.getCorreoElectronico().trim();
+        String resultado = entradaService.comprarLote(request, usuario);
+        if (resultado.startsWith("CONFLICTO:")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(resultado.replaceFirst("^CONFLICTO:\\s*", "ERROR: "));
+        }
+        return responder(resultado);
+    }
+
+    private String validarRequestCompra(ComprarEntradaRequest request) {
+        if (request == null || request.getZonaId() <= 0) {
+            return "ERROR: evento o zona inválidos";
+        }
+        return validarDatosComprador(
+                request.getEventoId(),
+                request.getNombreUsuario(),
+                request.getDocumentoUsuario(),
+                request.getCorreoElectronico(),
+                request.getCelular(),
+                request.getTipoEntrega()
+        );
+    }
+
+    private String validarDatosComprador(int eventoId, String nombre, String documento,
+                                         String correo, String celular, String tipoEntrega) {
+        if (eventoId <= 0) {
+            return "ERROR: evento inválido";
+        }
+        if (nombre == null || nombre.trim().length() < 2) {
+            return "ERROR: ingresa un nombre completo válido";
+        }
+        if (documento == null || !documento.trim().matches("^[A-Za-z0-9\\-]{6,20}$")) {
+            return "ERROR: ingresa un número de documento válido";
+        }
+        if (correo == null || !correo.trim().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            return "ERROR: ingresa un correo electrónico válido";
+        }
+        if (celular == null || !celular.trim().matches("^9\\d{8}$")) {
+            return "ERROR: ingresa un celular peruano válido (9 dígitos iniciando con 9)";
+        }
+        if (tipoEntrega != null && !tipoEntrega.isBlank()) {
+            String entrega = tipoEntrega.trim().toUpperCase();
+            if (!"E-TICKET".equals(entrega) && !"FISICA".equals(entrega)) {
+                return "ERROR: tipo de entrega inválido";
+            }
+        }
+        return null;
     }
 
     // Endpoint para reportar una entrada como perdida

@@ -1,6 +1,8 @@
 import { ChangeDetectorRef, Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges, Inject, PLATFORM_ID, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 
 interface AsientoFila {
   columna: number;
@@ -30,14 +32,16 @@ interface AsientoPos {
 @Component({
   selector: 'app-mapa-asientos',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './mapa-asientos.html',
   styleUrl: './mapa-asientos.css'
 })
 export class MapaAsientosComponent implements OnInit, OnDestroy, OnChanges {
   @Input() eventoId: number = 0;
   @Input() zonaId: number = 0;
+  @Input() asientosSeleccionados: Array<{ zonaId: number; fila: string; columna: number; precio: number }> = [];
   @Output() asientoSeleccionado = new EventEmitter<{ fila: string; columna: number; zonaId: number; precio: number } | null>();
+  @Output() asientoToggled = new EventEmitter<{ fila: string; columna: number; zonaId: number; precio: number; zonaNombre: string }>();
 
   @ViewChild('canvasRef')
   set canvasRef(ref: ElementRef<HTMLCanvasElement> | undefined) {
@@ -53,6 +57,8 @@ export class MapaAsientosComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   mapa: MapaAsientos | null = null;
+  modoVista: 'lista' | 'mapa' = 'lista';
+  filaFiltro: string = 'TODAS';
   filaSeleccionada: string = '';
   columnaSeleccionada: number = 0;
   cargando: boolean = false;
@@ -100,7 +106,15 @@ export class MapaAsientosComponent implements OnInit, OnDestroy, OnChanges {
     grid: '#dee2e6'
   };
 
-  private apiUrl = 'http://localhost:8080/api/asientos';
+  private apiUrl = this.resolverApiUrl() + '/api/asientos';
+
+  private resolverApiUrl(): string {
+    if (typeof window === 'undefined') {
+      return environment.apiUrl;
+    }
+    const configured = (window as any).__APP_CONFIG__?.apiUrl?.trim();
+    return (configured || environment.apiUrl).replace(/\/+$/, '');
+  }
 
   constructor(
     private http: HttpClient,
@@ -115,8 +129,9 @@ export class MapaAsientosComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+
     if (
-      isPlatformBrowser(this.platformId) &&
       Object.values(changes).some((change) => !change.firstChange) &&
       (changes['eventoId'] || changes['zonaId']) &&
       this.eventoId &&
@@ -124,8 +139,9 @@ export class MapaAsientosComponent implements OnInit, OnDestroy, OnChanges {
     ) {
       this.filaSeleccionada = '';
       this.columnaSeleccionada = 0;
-      this.asientoSeleccionado.emit(null);
       this.cargarMapa();
+    } else if (changes['asientosSeleccionados'] && !changes['asientosSeleccionados'].firstChange) {
+      this.dibujar();
     }
   }
 
@@ -427,8 +443,8 @@ export class MapaAsientosComponent implements OnInit, OnDestroy, OnChanges {
         color = this.colores.disponible;
       }
 
-      // Verificar si está seleccionado
-      if (asiento.fila === this.filaSeleccionada && asiento.columna === this.columnaSeleccionada) {
+      // Verificar si está seleccionado (en lista múltiple o selección única)
+      if (this.estaSeleccionado(asiento.fila, asiento.columna)) {
         color = this.colores.seleccionado;
       }
 
@@ -534,8 +550,19 @@ export class MapaAsientosComponent implements OnInit, OnDestroy, OnChanges {
         if (asiento.estado === 'DISPONIBLE') {
           this.filaSeleccionada = asiento.fila;
           this.columnaSeleccionada = asiento.columna;
-          this.mensaje = `Asiento ${asiento.fila}${asiento.columna} seleccionado`;
+          const yaElegido = this.estaSeleccionado(asiento.fila, asiento.columna);
+          this.mensaje = yaElegido
+            ? `Asiento ${asiento.fila}${asiento.columna} quitado`
+            : `Asiento ${asiento.fila}${asiento.columna} agregado`;
           this.tipoMensaje = 'info';
+
+          this.asientoToggled.emit({
+            fila: asiento.fila,
+            columna: asiento.columna,
+            zonaId: this.zonaId,
+            precio: this.mapa?.precio || 0,
+            zonaNombre: this.mapa?.zonaNombre || ''
+          });
 
           this.asientoSeleccionado.emit({
             fila: asiento.fila,
@@ -551,6 +578,40 @@ export class MapaAsientosComponent implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  seleccionarAsientoDesdeLista(fila: string, asiento: AsientoFila): void {
+    if (asiento.estado !== 'DISPONIBLE') return;
+
+    this.filaSeleccionada = fila;
+    this.columnaSeleccionada = asiento.columna;
+    const yaElegido = this.estaSeleccionado(fila, asiento.columna);
+    this.mensaje = yaElegido
+      ? `Asiento ${fila}${asiento.columna} quitado`
+      : `Asiento ${fila}${asiento.columna} agregado`;
+    this.tipoMensaje = 'info';
+
+    this.asientoToggled.emit({
+      fila,
+      columna: asiento.columna,
+      zonaId: this.zonaId,
+      precio: this.mapa?.precio || 0,
+      zonaNombre: this.mapa?.zonaNombre || ''
+    });
+
+    this.asientoSeleccionado.emit({
+      fila,
+      columna: asiento.columna,
+      zonaId: this.zonaId,
+      precio: this.mapa?.precio || 0
+    });
+
+    this.dibujar();
+  }
+
+  get filasVisibles(): string[] {
+    if (this.filaFiltro === 'TODAS') return this.listaFilas;
+    return this.listaFilas.filter(f => f === this.filaFiltro);
+  }
+
   resetZoom(): void {
     this.scale = 1;
     this.offsetX = 0;
@@ -559,6 +620,11 @@ export class MapaAsientosComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   estaSeleccionado(fila: string, columna: number): boolean {
+    if (this.asientosSeleccionados && this.asientosSeleccionados.length > 0) {
+      return this.asientosSeleccionados.some(
+        (a) => Number(a.zonaId) === Number(this.zonaId) && a.fila === fila && Number(a.columna) === Number(columna)
+      );
+    }
     return this.filaSeleccionada === fila && this.columnaSeleccionada === columna;
   }
 

@@ -4,6 +4,7 @@ import com.example.demo.model.Entrada;
 import com.example.demo.model.Estadio;
 import com.example.demo.model.Evento;
 import com.example.demo.repository.EntradaRepository;
+import com.example.demo.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -55,6 +56,9 @@ class EntradaServiceTest {
 
     @Mock
     private WhatsAppService whatsappService;
+
+    @Mock
+    private UsuarioRepository usuarioRepository;
 
     @InjectMocks
     private EntradaService entradaService;
@@ -625,12 +629,13 @@ class EntradaServiceTest {
         void listarEntradasDelUsuario() {
             Entrada propia = crearEntrada(1, 1);
             propia.setUsuarioPropietario("cliente");
-            when(entradaRepository.findByUsuarioPropietario("cliente")).thenReturn(java.util.List.of(propia));
+            when(entradaRepository.findByUsuarioPropietarioOrCorreoElectronico("cliente", "cliente"))
+                    .thenReturn(java.util.List.of(propia));
 
             var resultado = entradaService.todos("cliente", false);
 
             assertEquals(java.util.List.of(propia), resultado);
-            verify(entradaRepository).findByUsuarioPropietario("cliente");
+            verify(entradaRepository).findByUsuarioPropietarioOrCorreoElectronico("cliente", "cliente");
             verify(entradaRepository, never()).findAll();
         }
 

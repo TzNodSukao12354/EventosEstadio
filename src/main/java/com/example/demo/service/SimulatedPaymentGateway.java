@@ -2,6 +2,7 @@ package com.example.demo.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -10,10 +11,11 @@ import java.util.UUID;
  * Implementación simulada de PaymentGateway para desarrollo y pruebas.
  * No cobra dinero real; solo simula el flujo de pago.
  *
- * En producción, reemplazar esta implementación por una real (Niubiz, Izipay, MercadoPago, etc.)
- * configurando app.payment.provider=NOMBRE_PROVEEDOR.
+ * En producción, reemplazar esta implementación por una real (Yape/Culqi, Niubiz, Izipay, etc.)
+ * configurando app.payment.provider=YAPE.
  */
 @Service
+@ConditionalOnProperty(name = "app.payment.provider", havingValue = "SIMULATED", matchIfMissing = true)
 public class SimulatedPaymentGateway implements PaymentGateway {
 
     private static final Logger logger = LoggerFactory.getLogger(SimulatedPaymentGateway.class);

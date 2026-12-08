@@ -1,8 +1,10 @@
 package com.example.demo.service;
 
+import com.example.demo.controller.ComprarLoteRequest;
 import com.example.demo.model.Entrada;
 import com.example.demo.model.Estadio;
 import com.example.demo.model.Evento;
+import com.example.demo.model.Zona;
 import com.example.demo.repository.EntradaRepository;
 import com.example.demo.repository.UsuarioRepository;
 import org.slf4j.Logger;
@@ -12,8 +14,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -93,6 +99,14 @@ public class EntradaService {
     // =========================================================================
     @Transactional // <--- ¡IMPORTANTE! Va AQUÍ, en el método real
     public String comprarEntrada(Entrada entrada, String usuarioPropietario) {
+        return comprarEntrada(entrada, usuarioPropietario, null);
+    }
+
+    @Transactional
+    public String comprarEntrada(Entrada entrada, String usuarioPropietario, String tokenPago) {
+        // Garantizar siempre creación de nueva entrada, nunca sobreescritura por ID inyectado
+        entrada.setId(0);
+
         // Verificar que el modo de pago está habilitado
         if (!"SIMULATED".equalsIgnoreCase(modoPago) && !"REAL".equalsIgnoreCase(modoPago)) {
             return "ERROR: las compras están deshabilitadas hasta configurar una pasarela de pago";
@@ -157,8 +171,17 @@ public class EntradaService {
         String zonaNombre = zonaService.obtener(entrada.getZonaId()).getNombre();
         String descripcion = evento.getNombreEvento() + " - " + zonaNombre;
 
-        PaymentGateway.PaymentResult pagoResult = paymentGateway.processPayment(
-                precio, descripcion, usuarioPropietario);
+        PaymentGateway.PaymentRequest pagoRequest = new PaymentGateway.PaymentRequest(
+                precio,
+                descripcion,
+                usuarioPropietario,
+                tokenPago,
+                entrada.getCorreoElectronico(),
+                entrada.getCelular()
+        );
+        PaymentGateway.PaymentResult pagoResult = (tokenPago != null && !tokenPago.isBlank())
+                ? paymentGateway.processPayment(pagoRequest)
+                : paymentGateway.processPayment(precio, descripcion, usuarioPropietario);
 
         if (!pagoResult.isSuccess()) {
             // Si el pago falla, liberar los recursos reservados
@@ -174,10 +197,15 @@ public class EntradaService {
         // La reserva, la entrada y el aforo comparten esta transacción.
         entrada.setUsuarioPropietario(usuarioPropietario);
         entrada.setEstado("VIGENTE");
+        entrada.setTransaccionId(pagoResult.getTransactionId());
 
-        // Determinar el estado del pago según el modo
-        if ("SIMULATED".equalsIgnoreCase(modoPago)) {
+        // Determinar el estado del pago según el proveedor o modo
+        boolean esSimulado = "SIMULATED".equalsIgnoreCase(modoPago)
+                && (paymentGateway.getProviderName() == null || "SIMULATED".equalsIgnoreCase(paymentGateway.getProviderName()));
+        if (esSimulado) {
             entrada.setEstadoPago("SIMULADO");
+        } else if ("COMPLETED".equalsIgnoreCase(pagoResult.getStatus())) {
+            entrada.setEstadoPago("PAGADO");
         } else {
             entrada.setEstadoPago(pagoResult.getStatus());
         }
@@ -221,6 +249,222 @@ public class EntradaService {
         }
 
         return "OK: entrada comprada correctamente";
+    }
+
+    // =========================================================================
+    // REGLA DE NEGOCIO 1B: Compra en lote (múltiples asientos/entradas en un pago)
+    // =========================================================================
+    @Transactional
+    public String comprarLote(ComprarLoteRequest request, String usuarioPropietario) {
+        if (!"SIMULATED".equalsIgnoreCase(modoPago) && !"REAL".equalsIgnoreCase(modoPago)) {
+            return "ERROR: las compras están deshabilitadas hasta configurar una pasarela de pago";
+        }
+
+        Evento evento = eventoService.obtener(request.getEventoId());
+        if (evento == null) {
+            return "ERROR: el evento no existe";
+        }
+
+        try {
+            LocalDateTime fechaEvento = LocalDateTime.parse(evento.getFecha() + "T" + evento.getHora());
+            if (LocalDateTime.now().isAfter(fechaEvento)) {
+                return "ERROR: el evento ya pasó. No se pueden comprar entradas";
+            }
+        } catch (Exception e) {
+            return "ERROR: formato de fecha/hora inválido";
+        }
+
+        if (!"PUBLICADO".equals(evento.getEstadoPublicacion())
+                && !(evento.getEstadoPublicacion() == null && evento.getOrganizadorId() == null)) {
+            return "ERROR: el evento todavía no está publicado";
+        }
+
+        List<ComprarLoteRequest.AsientoSeleccionadoDto> asientosReq = request.getAsientos();
+        boolean esPorAsientos = asientosReq != null && !asientosReq.isEmpty();
+
+        List<Entrada> entradasPreparadas = new ArrayList<>();
+        List<int[]> cuposReservados = new ArrayList<>(); // [eventoId, zonaId]
+        List<Entrada> asientosReservados = new ArrayList<>();
+        double totalAcumulado = 0.0;
+
+        if (esPorAsientos) {
+            if (asientosReq.size() > 20) {
+                return "ERROR: puedes seleccionar como máximo 20 entradas por compra";
+            }
+
+            // Ordenar por (zonaId, fila, columna) para prevenir deadlocks entre compradores simultáneos
+            List<ComprarLoteRequest.AsientoSeleccionadoDto> ordenados = new ArrayList<>(asientosReq);
+            ordenados.sort(Comparator
+                    .comparing((ComprarLoteRequest.AsientoSeleccionadoDto a) -> a.getZonaId() != null ? a.getZonaId() : request.getZonaId())
+                    .thenComparing(a -> a.getFila() != null ? a.getFila().trim().toUpperCase() : "")
+                    .thenComparing(a -> a.getColumna() != null ? a.getColumna() : 0));
+
+            Set<String> unicos = new HashSet<>();
+            for (ComprarLoteRequest.AsientoSeleccionadoDto item : ordenados) {
+                int zId = (item.getZonaId() != null && item.getZonaId() > 0) ? item.getZonaId() : request.getZonaId();
+                String fila = item.getFila() != null ? item.getFila().trim().toUpperCase() : "";
+                Integer columna = item.getColumna();
+
+                if (zId <= 0 || fila.isBlank() || columna == null || columna < 1) {
+                    liberarReservasLote(asientosReservados, cuposReservados);
+                    return "ERROR: uno de los asientos seleccionados es inválido";
+                }
+                if (!unicos.add(zId + "-" + fila + "-" + columna)) {
+                    liberarReservasLote(asientosReservados, cuposReservados);
+                    return "ERROR: seleccionaste el asiento " + fila + columna + " más de una vez";
+                }
+                if (!zonaService.perteneceAlEvento(evento, zId)) {
+                    liberarReservasLote(asientosReservados, cuposReservados);
+                    return "ERROR: una de las zonas seleccionadas no pertenece a este evento";
+                }
+                Zona zona = zonaService.obtener(zId);
+                if (zona == null) {
+                    liberarReservasLote(asientosReservados, cuposReservados);
+                    return "ERROR: zona no encontrada";
+                }
+
+                String reserva = asientoEventoService.reservarAsiento(
+                        evento.getId(), zId, fila, columna, request.getDocumentoUsuario());
+                if (reserva.startsWith("ERROR:")) {
+                    liberarReservasLote(asientosReservados, cuposReservados);
+                    return "CONFLICTO: El asiento " + fila + columna + " ya fue ocupado. Por favor elige otro.";
+                }
+
+                Entrada tempReserva = new Entrada();
+                tempReserva.setEventoId(evento.getId());
+                tempReserva.setZonaId(zId);
+                tempReserva.setFila(fila);
+                tempReserva.setColumna(columna);
+                asientosReservados.add(tempReserva);
+
+                if (!zonaService.ocuparCupoSiDisponible(evento.getId(), zId)) {
+                    liberarReservasLote(asientosReservados, cuposReservados);
+                    return "CONFLICTO: La zona " + zona.getNombre() + " ya no tiene cupo disponible";
+                }
+                cuposReservados.add(new int[]{evento.getId(), zId});
+
+                totalAcumulado += zona.getPrecio();
+                entradasPreparadas.add(construirEntradaLote(request, evento.getId(), zId, fila, columna, zona.getPrecio()));
+            }
+        } else {
+            int zId = request.getZonaId();
+            int cantidad = request.getCantidad() != null ? request.getCantidad() : 1;
+            if (zId <= 0 || cantidad < 1 || cantidad > 20) {
+                return "ERROR: selecciona una zona y entre 1 y 20 entradas";
+            }
+            if (!zonaService.perteneceAlEvento(evento, zId)) {
+                return "ERROR: la zona no pertenece a este evento";
+            }
+            if (zonaService.requiereAsiento(evento, zId)) {
+                return "ERROR: debes seleccionar al menos un asiento en el mapa para esta zona";
+            }
+            Zona zona = zonaService.obtener(zId);
+            if (zona == null) {
+                return "ERROR: zona no encontrada";
+            }
+
+            for (int i = 0; i < cantidad; i++) {
+                if (!zonaService.ocuparCupoSiDisponible(evento.getId(), zId)) {
+                    liberarReservasLote(asientosReservados, cuposReservados);
+                    return "CONFLICTO: No hay suficiente aforo disponible en " + zona.getNombre();
+                }
+                cuposReservados.add(new int[]{evento.getId(), zId});
+                totalAcumulado += zona.getPrecio();
+                entradasPreparadas.add(construirEntradaLote(request, evento.getId(), zId, null, null, zona.getPrecio()));
+            }
+        }
+
+        // Cobrar una sola vez por el monto total acumulado
+        String descripcion = evento.getNombreEvento() + " (" + entradasPreparadas.size() + " entradas)";
+        PaymentGateway.PaymentResult pagoResult;
+        boolean pagoSolicitadoSimulado = "SIMULADO".equalsIgnoreCase(request.getTokenPago());
+        if (pagoSolicitadoSimulado) {
+            pagoResult = new PaymentGateway.PaymentResult(
+                    true, "SIMULATED", "Pago simulado de prueba aprobado",
+                    "SIM-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase()
+            );
+        } else {
+            PaymentGateway.PaymentRequest pagoRequest = new PaymentGateway.PaymentRequest(
+                    totalAcumulado,
+                    descripcion,
+                    usuarioPropietario,
+                    request.getTokenPago(),
+                    request.getCorreoElectronico(),
+                    request.getCelular()
+            );
+            pagoResult = (request.getTokenPago() != null && !request.getTokenPago().isBlank())
+                    ? paymentGateway.processPayment(pagoRequest)
+                    : paymentGateway.processPayment(totalAcumulado, descripcion, usuarioPropietario);
+        }
+
+        if (!pagoResult.isSuccess()) {
+            liberarReservasLote(asientosReservados, cuposReservados);
+            return "ERROR: " + pagoResult.getMessage();
+        }
+
+        boolean esSimulado = pagoSolicitadoSimulado || ("SIMULATED".equalsIgnoreCase(modoPago)
+                && (paymentGateway.getProviderName() == null || "SIMULATED".equalsIgnoreCase(paymentGateway.getProviderName())));
+        String estadoPago = esSimulado ? "SIMULADO"
+                : ("COMPLETED".equalsIgnoreCase(pagoResult.getStatus()) ? "PAGADO" : pagoResult.getStatus());
+
+        String compraId = UUID.randomUUID().toString();
+        List<Entrada> guardadas = new ArrayList<>();
+        for (Entrada e : entradasPreparadas) {
+            e.setUsuarioPropietario(usuarioPropietario);
+            e.setEstado("VIGENTE");
+            e.setEstadoPago(estadoPago);
+            e.setTransaccionId(pagoResult.getTransactionId());
+            e.setCompraId(compraId);
+            e.setTicketToken(UUID.randomUUID().toString());
+            guardadas.add(entradaRepository.save(e));
+        }
+
+        logger.info("✅ Compra en lote exitosa ({} entradas) - CompraId: {}, Total: S/{}, Tx: {}",
+                guardadas.size(), compraId, totalAcumulado, pagoResult.getTransactionId());
+
+        if (request.getCorreoElectronico() != null && !request.getCorreoElectronico().isBlank() && !guardadas.isEmpty()) {
+            emailService.enviarConfirmacionCompra(
+                    request.getCorreoElectronico().trim(),
+                    request.getNombreUsuario().trim(),
+                    evento.getNombreEvento(),
+                    guardadas.size() + " entradas (Compra " + compraId.substring(0, 8).toUpperCase() + ")",
+                    totalAcumulado,
+                    guardadas.get(0).getTicketToken()
+            );
+        }
+
+        return "OK: " + guardadas.size() + " entradas compradas correctamente (Total S/" + String.format("%.2f", totalAcumulado) + ")";
+    }
+
+    private Entrada construirEntradaLote(ComprarLoteRequest req, int eventoId, int zonaId,
+                                         String fila, Integer columna, Double precio) {
+        Entrada e = new Entrada();
+        e.setId(0);
+        e.setEventoId(eventoId);
+        e.setZonaId(zonaId);
+        e.setFila(fila);
+        e.setColumna(columna);
+        e.setNombreUsuario(req.getNombreUsuario().trim());
+        e.setDocumentoUsuario(req.getDocumentoUsuario().trim());
+        e.setCorreoElectronico(req.getCorreoElectronico().trim());
+        e.setCelular(req.getCelular().trim());
+        e.setTipoEntrega(req.getTipoEntrega() != null && !req.getTipoEntrega().isBlank()
+                ? req.getTipoEntrega().trim().toUpperCase() : "E-TICKET");
+        e.setPrecioPagado(precio);
+        return e;
+    }
+
+    private void liberarReservasLote(List<Entrada> asientos, List<int[]> cupos) {
+        for (Entrada a : asientos) {
+            try {
+                asientoEventoService.liberarAsiento(a.getEventoId(), a.getZonaId(), a.getFila(), a.getColumna());
+            } catch (Exception ignored) {}
+        }
+        for (int[] c : cupos) {
+            try {
+                zonaService.liberarAsiento(c[0], c[1]);
+            } catch (Exception ignored) {}
+        }
     }
 
     // =========================================================================

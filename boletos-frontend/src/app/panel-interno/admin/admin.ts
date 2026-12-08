@@ -385,7 +385,7 @@ export class AdminComponent implements OnInit, AfterViewInit {
                   aforoMaximo: z.aforoMaximo,
                   aforoActual: 0,
                   estadioId: this.nuevoEvento.estadioId,
-                  requiereAsiento: false
+                  requiereAsiento: true
                 }).subscribe({
                   error: (e) => console.warn('Aviso zona al actualizar:', e)
                 });
@@ -445,7 +445,7 @@ export class AdminComponent implements OnInit, AfterViewInit {
                   aforoMaximo: z.aforoMaximo,
                   aforoActual: 0,
                   estadioId: this.nuevoEvento.estadioId,
-                  requiereAsiento: false
+                  requiereAsiento: true
                 }).subscribe({
                   error: (e: any) => console.warn('Zona guardada con aviso:', e)
                 });

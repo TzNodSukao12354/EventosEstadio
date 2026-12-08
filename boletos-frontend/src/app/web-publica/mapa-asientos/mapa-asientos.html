@@ -6,8 +6,20 @@
       <span class="leyenda-item"><span class="dot ocupado"></span> Ocupado</span>
       <span class="leyenda-item"><span class="dot seleccionado"></span> Seleccionado</span>
     </div>
-    <div class="controles">
-      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="resetZoom()">
+    <div class="controles d-flex gap-2">
+      <button type="button" class="btn btn-sm"
+        [class.btn-primary]="modoVista === 'lista'"
+        [class.btn-outline-primary]="modoVista !== 'lista'"
+        (click)="modoVista = 'lista'">
+        Lista rápida
+      </button>
+      <button type="button" class="btn btn-sm"
+        [class.btn-primary]="modoVista === 'mapa'"
+        [class.btn-outline-primary]="modoVista !== 'mapa'"
+        (click)="modoVista = 'mapa'; resetZoom()">
+        Mapa 2D
+      </button>
+      <button *ngIf="modoVista === 'mapa'" type="button" class="btn btn-sm btn-outline-secondary" (click)="resetZoom()">
         Reset Zoom
       </button>
     </div>
@@ -32,11 +44,43 @@
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Cargando...</span>
     </div>
-    <p>Cargando mapa de asientos...</p>
+    <p>Cargando asientos...</p>
   </div>
 
-  <!-- Canvas del mapa -->
-  <div *ngIf="!cargando && mapa && listaFilas.length" class="canvas-wrapper">
+  <!-- Alternativa 1: Lista rápida por fila (botones simples) -->
+  <div *ngIf="!cargando && mapa && listaFilas.length && modoVista === 'lista'" class="p-2 border rounded bg-white">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+      <small class="text-muted">Haz clic en los asientos que quieras agregar o quitar:</small>
+      <select class="form-select form-select-sm w-auto" [(ngModel)]="filaFiltro" name="filaFiltro">
+        <option value="TODAS">Todas las filas</option>
+        <option *ngFor="let f of listaFilas" [value]="f">Fila {{ f }}</option>
+      </select>
+    </div>
+
+    <div style="max-height: 280px; overflow-y: auto;">
+      <div *ngFor="let fila of filasVisibles" class="mb-2">
+        <div class="small fw-bold text-secondary mb-1">Fila {{ fila }}</div>
+        <div class="d-flex flex-wrap gap-1">
+          <button
+            *ngFor="let asiento of mapa.filas[fila]"
+            type="button"
+            class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center p-0 fw-semibold"
+            [disabled]="asiento.estado !== 'DISPONIBLE'"
+            [class.btn-primary]="estaSeleccionado(fila, asiento.columna)"
+            [class.btn-outline-success]="asiento.estado === 'DISPONIBLE' && !estaSeleccionado(fila, asiento.columna)"
+            [class.btn-danger]="asiento.estado !== 'DISPONIBLE'"
+            style="width: 34px; height: 34px; font-size: 0.72rem;"
+            [title]="'Asiento ' + fila + asiento.columna + ' (' + asiento.estado + ')'"
+            (click)="seleccionarAsientoDesdeLista(fila, asiento)">
+            {{ fila }}{{ asiento.columna }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alternativa 2: Canvas del mapa 2D -->
+  <div *ngIf="!cargando && mapa && listaFilas.length && modoVista === 'mapa'" class="canvas-wrapper">
     <canvas #canvasRef class="mapa-canvas"></canvas>
   </div>
 
@@ -46,7 +90,7 @@
   </div>
 
   <!-- Instrucciones -->
-  <div *ngIf="!cargando && mapa && listaFilas.length" class="instrucciones">
+  <div *ngIf="!cargando && mapa && listaFilas.length && modoVista === 'mapa'" class="instrucciones">
     <small>Usa la rueda del mouse para zoom. Arrastra para mover. Click para seleccionar asiento.</small>
   </div>
 </div>
